@@ -1,0 +1,360 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Inter', sans-serif;
+}
+
+body {
+  background: #e6f2ff; /* light blue */
+  color: #333;
+}
+
+
+.dashboard {
+  display: flex;
+  height: 100vh;
+}
+
+.sidebar {
+  width: 200px;
+  background: #ffffff;
+  padding: 20px;
+  border-right: 1px solid #ddd;
+}
+
+.sidebar h2 {
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+
+.sidebar ul {
+  list-style: none;
+}
+
+.sidebar ul li {
+  padding: 10px 0;
+  cursor: pointer;
+  color: #555;
+}
+
+.sidebar ul li:hover {
+  color: #000;
+}
+
+.main-content {
+  flex-grow: 1;
+  padding: 20px;
+}
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+}
+
+.top-bar input {
+  padding: 10px;
+  width: 300px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+}
+
+.top-bar img {
+  border-radius: 50%;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  padding: 20px;
+  border-radius: 10px;
+  color: white;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.card h3 {
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+
+.card p {
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.teal {
+  background: #00bfa6;
+}
+
+.coral {
+  background: #ff6b6b;
+}
+
+.blue {
+  background: #3498db;
+}
+
+.green {
+  background: #2ecc71;
+}
+
+.dashboard-image {
+  width: 100%;
+  max-width: 20px;
+  height: auto;
+  border-radius: 22px;
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.2);
+  margin: 2px auto;
+  display: block;
+}
+
+.sidebar ul li a {
+  text-decoration: none;  /* Removes underline */
+  color: #333;            /* Changes link color */
+  font-weight: 500;
+  display: block;
+  padding: 8px 0;
+  transition: color 0.3s;
+}
+
+.sidebar ul li a:hover {
+  color: #007BFF;         /* Optional: Change color on hover */
+}
+
+/*feedback*/
+/*feedback*/
+
+
+.container {
+  max-width: 960px;
+  margin: 40px auto;
+  padding: 20px;
+  background-color: white; /* keeps feedback area clean on blue background */
+  border: 2px solid #99c2ff; /* light blue border */
+  border-radius: 10px; /* rounded corners */
+}
+
+
+.feedback-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.feedback-card {
+  display: flex;
+  align-items: flex-start;
+  background-color: white;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+  position: relative;
+}
+
+.avatar {
+  background-color: #5a9df9;
+  color: white;
+  font-weight: bold;
+  font-size: 20px;
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 20px;
+  flex-shrink: 0;
+}
+
+.feedback-content {
+  flex-grow: 1;
+}
+
+.subject {
+  margin: 0;
+  font-size: 18px;
+  font-weight: bold;
+  color: #333;
+}
+
+.message {
+  margin: 5px 0;
+  color: #555;
+}
+
+.email {
+  font-size: 12px;
+  color: #888;
+}
+
+.feedback-card.read {
+  opacity: 0.7;
+}
+
+.feedback-card .status-label {
+  font-size: 0.9em;
+  color: #333;
+  font-style: italic;
+  margin-top: 5px;
+}
+
+
+.feedback-status {
+  font-size: 0.8rem;
+  font-weight: bold;
+  padding: 4px 8px;
+  border-radius: 5px;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+
+.feedback-status.unread {
+  background-color: #d9534f; /* red */
+  color: white;
+}
+
+.feedback-status.read {
+  background-color: #5cb85c; /* green */
+  color: white;
+}
+
+
+
+
+.message-content {
+  flex: 1;
+  margin-right: 30px; /* Adjust the gap between message and buttons */
+  word-wrap: break-word;
+}
+
+.feedback-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-width: 120px;
+}
+
+.feedback-actions form {
+  margin: 0;
+}
+
+.feedback-actions button {
+  width: 100%;
+  padding: 6px 10px;
+  font-size: 14px;
+  background-color: #007BFF;
+  border: none;
+  color: white;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.feedback-actions button:hover {
+  background-color: #0056b3;
+}
+
+
+
+
+.mark-read {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.delete {
+  background-color: #f8d7da;
+  color: #721c24;
+}
+
+.toggle-btn {
+  background-color: #e2eafc;
+  color: #003366;
+  font-weight: bold;
+}
+
+
+.feedback-card.read .toggle-btn {
+  background-color: #ffeeba;  /* yellow for "Mark as Unread" */
+  color: #856404;
+}
+
+.feedback-card:not(.read) .toggle-btn {
+  background-color: #d4edda;  /* green for "Mark as Read" */
+  color: #155724;
+}
+
+
+.submitted-at {
+  font-size: 12px;
+  color: #999;
+}
+
+
+.see-more-container {
+  text-align: right;
+  margin-top: 20px;
+}
+
+.see-more {
+  padding: 8px 16px;
+  background-color: #007bff;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.see-more:hover {
+  background-color: #0056b3;
+}
+
+
+/*search by*/
+
+.search-form input[type="text"],
+.search-form input[type="date"] {
+  padding: 8px;
+  margin-right: 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.search-form button {
+  padding: 8px 12px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+
+.back-button-container {
+  margin-top: 20px;
+  text-align: left; /* aligns to the left */
+}
+
+.back-button {
+  display: inline-block;
+  padding: 8px 16px;
+  background-color: #99c2ff; /* light blue button */
+  color: white;
+  text-decoration: none;
+  border-radius: 5px;
+  font-weight: bold;
+  transition: background-color 0.3s ease;
+}
+
+.back-button:hover {
+  background-color: #6699ff; /* darker blue on hover */
+}

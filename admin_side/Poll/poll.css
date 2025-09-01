@@ -1,0 +1,285 @@
+body {
+    background-color: #e6f3ff; /* light sky blue */
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 20px;
+    color: #333;
+}
+
+/* Header styling */
+.poll-header {
+    background-color: #023770; /* Bootstrap primary blue */
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15); /* slight shadow */
+}
+
+.poll-header h1 {
+    color: white;
+    font-weight: 700;
+    margin: 0;
+}
+
+
+
+
+
+
+/* Card container styles */
+.card {
+    border: 2px solid #b3d9ff;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background-color: white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+
+
+
+/* Heading */
+.card h4 {
+    font-weight: 600;
+    color: #004080;
+    border-bottom: 2px solid #b3d9ff;
+    padding-bottom: 10px;
+    margin-bottom: 15px;
+}
+
+/* Add spacing below header */
+.container-fluid {
+    margin-top: 20px;
+}
+
+/* Label styles */
+.form-label {
+    font-weight: 600;
+    color: #004080;
+}
+
+/* Options container: ensure inputs stack nicely */
+#optionsContainer input {
+    box-sizing: border-box;
+}
+
+/* Add Option button styling */
+#addOptionBtn {
+    padding: 0 10px;
+    font-weight: 700;
+    border-radius: 6px;
+    user-select: none;
+}
+
+/* Add some spacing for inputs */
+input.form-control, textarea.form-control {
+    border-radius: 8px;
+}
+
+
+
+
+
+
+
+
+/* Table styling */
+.table th, .table td {
+    vertical-align: middle;
+}
+
+/* Progress bars */
+.progress {
+    height: 25px;
+    border-radius: 12px;
+}
+
+/* Buttons */
+.btn {
+    border-radius: 8px;
+}
+
+.badge {
+    font-size: 0.85rem;
+}
+
+/* Form labels */
+form label {
+    font-weight: 500;
+}
+
+.btn-back {
+    position: absolute;
+    top: 15px;
+    left: 20px;
+    background-color: white;
+    color: blue;
+    padding: 8px 15px;
+    border-radius: 5px;
+    text-decoration: none;
+    border: 1px solid blue;
+    font-weight: 500;
+}
+.btn-back:hover {
+    background-color: blue;
+    color: white;
+}
+
+
+
+
+
+
+/* view result 
+...............
+..............
+view result */
+
+
+
+
+
+.container {
+    max-width: 600px;
+    margin: 0 auto;
+    background: white;
+    padding: 30px 40px;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    text-align: center;
+}
+
+.poll-title {
+    margin-bottom: 10px;
+    font-weight: 700;
+    font-size: 2rem;
+    color: #0d6efd; /* Bootstrap primary blue */
+}
+
+.poll-description {
+    font-size: 1.1rem;
+    line-height: 1.5;
+    margin-bottom: 12px;
+    white-space: pre-wrap;
+}
+
+.poll-dates small {
+    color: #666;
+    font-size: 0.85rem;
+}
+
+.options-container {
+    margin-top: 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.option-btn {
+    position: relative;
+    background: #e9ecef;
+    border: none;
+    padding: 15px 20px;
+    border-radius: 8px;
+    cursor: default;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: background-color 0.3s ease;
+    overflow: hidden;
+}
+
+.option-btn:hover {
+    background-color: #d0e0ff;
+}
+
+.option-text {
+    font-size: 1.1rem;
+    font-weight: 600;
+    flex-grow: 1;
+}
+
+.votes-count {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #0d6efd;
+    margin-left: 15px;
+    min-width: 50px;
+    text-align: right;
+}
+
+.progress-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 6px;
+    width: 100%;
+    background: #cbd5e1;
+    border-radius: 0 0 8px 8px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    background: #0d6efd;
+    height: 100%;
+    width: 0;
+    transition: width 0.5s ease;
+}
+
+.tooltip {
+    position: absolute;
+    top: -26px;
+    right: 10px;
+    background: #0d6efd;
+    color: white;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.option-btn:hover .tooltip {
+    opacity: 1;
+}
+
+.back-btn {
+    margin-top: 30px;
+    background: transparent;
+    border: none;
+    color: #0d6efd;
+    font-weight: 600;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: color 0.3s ease;
+}
+
+.back-btn:hover {
+    color: #0a58ca;
+}
+
+
+
+
+
+.popup {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #c9f3c4;
+  color: #1a470f;
+  padding: 15px 25px;
+  border-radius: 10px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  font-weight: bold;
+  z-index: 1000;
+  animation: fadeOut 3s forwards;
+}
+
+@keyframes fadeOut {
+  0% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; display: none; }
+}
+

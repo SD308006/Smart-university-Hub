@@ -1,0 +1,101 @@
+/* Feedback Page */
+.container {
+  max-width: 900px;
+  margin: 50px auto;
+  padding: 0 20px;
+}
+
+.page-title {
+  width: 100%;
+  text-align: center;
+  margin-top: -20px;
+  font-size: 26px;
+  font-weight: bold;
+}
+
+/* Unified Feedback Form Section */
+.feedback-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+
+.info-box,
+.form-box {
+  padding: 30px;
+  flex: 1 1 400px;
+}
+
+.info-box {
+  background: #1cc5dc;
+  color: white;
+}
+
+.info-box h3 {
+  margin-bottom: 20px;
+}
+
+.info-box p {
+  margin: 10px 0;
+}
+
+.form-box h3 {
+  margin-bottom: 20px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  padding : 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.form-group textarea {
+  resize: vertical;
+  height: 100px;
+}
+
+.submit-btn {
+  background: #1cc5dc;
+  border: none;
+  padding: 12px 30px;
+  color: white;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.submit-btn:hover {
+  background: #17aac0;
+}
+
+
+
+/* Success Popup */
+.popup {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #c9f3c4;
+  color: #1a470f;
+  padding: 15px 25px;
+  border-radius: 10px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  font-weight: bold;
+  z-index: 1000;
+  animation: fadeOut 1s forwards;
+}
+
+@keyframes fadeOut {
+  0% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { opacity: 0; display: none; }
+}

@@ -1,0 +1,281 @@
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f9f9f9;
+      margin: 0; padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 20px;
+    }
+    .search-container {
+      max-width: 600px;
+      margin: 0 auto 30px auto;
+      display: flex;
+      justify-content: center;
+    }
+    #search_input {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+      transition: border-color 0.3s ease;
+    }
+    #search_input:focus {
+      outline: none;
+      border-color: #306094;
+      box-shadow: 0 0 6px #8ab4f8;
+    }
+    .category-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 25px;
+      justify-content: center;
+    }
+    .category-box {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      width: 280px;
+      padding: 20px;
+      box-sizing: border-box;
+      transition: transform 0.2s ease;
+    }
+    .category-box:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+    .category-title {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 15px;
+      color: white;
+      padding: 12px 15px;
+      border-radius: 8px;
+    }
+    .event-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .event-list li {
+      margin-bottom: 18px;
+      border-left: 4px solid;
+      padding-left: 10px;
+      color: #444;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      border-radius: 4px;
+      outline: none;
+    }
+    .event-list li:hover,
+    .event-list li:focus {
+      background-color: #f0f7ff;
+    }
+    .event-list li strong {
+      display: block;
+      font-weight: 700;
+      font-size: 1.1rem;
+      margin-bottom: 4px;
+    }
+    .status-badge {
+      display: inline-block;
+      font-weight: 600;
+      user-select: none;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-left: 8px;
+      vertical-align: middle;
+      color: white;
+    }
+    .event-date {
+      font-weight: 400;
+      font-size: 0.85rem;
+      color: #666;
+      margin-bottom: 6px;
+      display: block;
+    }
+    .back-link {
+      display: block;
+      width: max-content;
+      margin: 30px auto;
+      padding: 10px 20px;
+      background: #306094;
+      color: white;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: background-color 0.3s ease;
+      text-align: center;
+    }
+    .back-link:hover {
+      background: #254a75;
+    }
+    /* Hidden message if no events found */
+    .no-results {
+      text-align: center;
+      color: #777;
+      font-size: 1.1rem;
+      margin-top: 40px;
+    }
+    /* Modal Styles */
+    #event_modal {
+      display: none; /* hidden by default */
+      position: fixed;
+      z-index: 9999;
+      left: 0; top: 0;
+      width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.6);
+      overflow: auto;
+      padding: 40px 20px;
+      box-sizing: border-box;
+    }
+    #event_modal.active {
+      display: block;
+    }
+    #event_modal .modal-content {
+      background: white;
+      max-width: 500px;
+      margin: 0 auto;
+      border-radius: 12px;
+      padding: 25px 30px;
+      position: relative;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+      animation: fadeInScale 0.3s ease forwards;
+    }
+    @keyframes fadeInScale {
+      from {opacity: 0; transform: scale(0.8);}
+      to {opacity: 1; transform: scale(1);}
+    }
+    #event_modal .close-btn {
+      position: absolute;
+      top: 15px; right: 15px;
+      font-size: 28px;
+      color: #555;
+      cursor: pointer;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      transition: color 0.2s ease;
+    }
+    #event_modal .close-btn:hover,
+    #event_modal .close-btn:focus {
+      color: #000;
+      outline: none;
+    }
+    #event_modal h2 {
+      margin-top: 0;
+      margin-bottom: 10px;
+      font-weight: 700;
+      color: #333;
+    }
+    #event_modal p {
+      margin: 6px 0;
+      color: #444;
+      line-height: 1.4;
+    }
+    #event_modal .modal-label {
+      font-weight: 700;
+      margin-top: 15px;
+      color: #555;
+      font-size: 0.9rem;
+    }
+    /* Modal overlay */
+#event_modal {
+  display: none;
+  position: fixed;
+  z-index: 1050;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.6);
+  overflow-y: auto;
+  padding: 40px 20px;
+  box-sizing: border-box;
+  transition: opacity 0.3s ease;
+}
+
+/* Show modal */
+#event_modal.active {
+  display: block;
+  opacity: 1;
+}
+
+/* Modal box */
+#event_modal .modal-content {
+  background: #faededff;
+  max-width: 500px;
+  margin: 0 auto;
+  border-radius: 12px;
+  padding: 30px 35px;
+  position: relative;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  animation: fadeInScale 0.35s ease forwards;
+}
+
+/* Fade-in and scale animation */
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Close button style */
+#event_modal .close-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  font-size: 28px;
+  color: #201f1fff;
+  cursor: pointer;
+  font-weight: 700;
+  border: none;
+  background: transparent;
+  transition: color 0.2s ease;
+}
+#event_modal .close-btn:hover,
+#event_modal .close-btn:focus {
+  color: #000;
+  outline: none;
+}
+
+/* Modal title */
+#event_modal h2 {
+  margin-top: 0;
+  margin-bottom: 12px;
+  font-weight: 800;
+  font-size: 1.8rem;
+  color: #2c3e50;
+  text-align: center;
+}
+
+/* Modal info labels */
+#event_modal .modal-label {
+  font-weight: 700;
+  color: #555;
+  font-size: 0.9rem;
+  margin-top: 15px;
+  display: block;
+}
+
+/* Modal text content */
+#event_modal p {
+  margin: 8px 0 0 0;
+  color: #030303ff;
+  line-height: 1.5;
+  font-size: 1rem;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  text-align: center;
+}
+  
