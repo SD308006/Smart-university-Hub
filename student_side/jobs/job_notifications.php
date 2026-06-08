@@ -3,7 +3,7 @@ session_start();
 
 // Check if student is logged in
 if (!isset($_SESSION['login']) || $_SESSION['login'] !== true) {
-    header('Location: ../../UHab/student/base.php');
+    header('Location: ../student/base.php');
     exit;
 }
 
@@ -16,7 +16,7 @@ $student_id = $_SESSION['uId'] ?? null;
 
 // If no student ID in session, redirect to login
 if (!$student_id) {
-    header('Location: ../../UHab/student/base.php');
+    header('Location: ../student/base.php');
     exit;
 }
 
@@ -83,122 +83,136 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Job Notifications</title>
-    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="saas-design-system.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        .notifications-container {
+        /* Notifications Page Styles - SaaS Design */
+        .notifications-list {
             max-width: 800px;
-            margin: 30px auto;
-            padding: 20px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-4);
         }
 
         .notification-card {
-            background: white;
-            border-radius: 10px;
-            padding: 20px;
-            margin-bottom: 15px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            border-left: 4px solid #4a5568;
-            transition: transform 0.2s ease;
+            background: var(--color-white);
+            border-radius: var(--radius-xl);
+            padding: var(--space-6);
+            border: 1px solid var(--color-gray-200);
+            border-left-width: 4px;
+            box-shadow: var(--shadow-base);
+            transition: all var(--transition-base);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3);
         }
 
         .notification-card:hover {
             transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
         }
 
+        /* Status-based border colors */
         .notification-card.approved {
-            border-left-color: #48bb78;
-            background: linear-gradient(135deg, #f0fff4 0%, #ffffff 100%);
+            border-left-color: var(--color-success);
+            background: linear-gradient(135deg, var(--color-success-light) 0%, var(--color-white) 100%);
         }
 
         .notification-card.rejected {
-            border-left-color: #f56565;
-            background: linear-gradient(135deg, #fff5f5 0%, #ffffff 100%);
+            border-left-color: var(--color-error);
+            background: linear-gradient(135deg, var(--color-error-light) 0%, var(--color-white) 100%);
         }
 
         .notification-card.shortlisted {
-            border-left-color: #d69e2e;
-            background: linear-gradient(135deg, #fffaf0 0%, #ffffff 100%);
+            border-left-color: var(--color-warning);
+            background: linear-gradient(135deg, var(--color-warning-light) 0%, var(--color-white) 100%);
         }
 
         .notification-card.application {
-            border-left-color: #3182ce;
-            background: linear-gradient(135deg, #ebf8ff 0%, #ffffff 100%);
+            border-left-color: var(--color-info);
+            background: linear-gradient(135deg, var(--color-info-light) 0%, var(--color-white) 100%);
         }
 
         .notification-card.status_update {
-            border-left-color: #805ad5;
-            background: linear-gradient(135deg, #faf5ff 0%, #ffffff 100%);
+            border-left-color: var(--color-primary);
+            background: linear-gradient(135deg, var(--color-primary-light) 0%, var(--color-white) 100%);
+        }
+
+        .notification-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: var(--space-3);
         }
 
         .notification-title {
-            font-size: 1.1rem;
-            font-weight: 600;
-            color: #2d3748;
-            margin-bottom: 8px;
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-gray-900);
+            margin-bottom: var(--space-1);
         }
 
         .notification-company {
-            color: #4a5568;
-            font-size: 0.9rem;
-            margin-bottom: 12px;
-        }
-
-        .notification-status {
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 15px;
-            font-size: 0.85rem;
-            font-weight: 500;
-        }
-
-        .status-approved {
-            background-color: #c6f6d5;
-            color: #22543d;
-        }
-
-        .status-rejected {
-            background-color: #fed7d7;
-            color: #742a2a;
-        }
-
-        .status-application {
-            background-color: #e9f4ff;
-            color: #1a4971;
-        }
-
-        .notification-card.application {
-            border-left-color: #3182ce;
+            color: var(--color-gray-600);
+            font-size: var(--font-size-sm);
+            font-weight: var(--font-weight-medium);
         }
 
         .notification-message {
-            margin: 10px 0;
-            color: #4a5568;
-            font-size: 0.95rem;
-            line-height: 1.5;
+            color: var(--color-gray-700);
+            font-size: var(--font-size-sm);
+            line-height: var(--line-height-relaxed);
         }
 
         .notification-time {
-            font-size: 0.85rem;
-            color: #718096;
-            margin-top: 8px;
+            font-size: var(--font-size-xs);
+            color: var(--color-gray-500);
+            padding: var(--space-2) var(--space-3);
+            background: var(--color-gray-50);
+            border-radius: var(--radius-md);
+            display: inline-block;
         }
 
+        /* Empty State */
         .no-notifications {
             text-align: center;
-            padding: 40px;
-            color: #718096;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: var(--space-16) var(--space-6);
+            background: var(--color-white);
+            border: 1px solid var(--color-gray-200);
+            border-radius: var(--radius-lg);
+        }
+        
+        .no-notifications h3 {
+            font-size: var(--font-size-2xl);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-gray-900);
+            margin-bottom: var(--space-2);
+        }
+        
+        .no-notifications p {
+            color: var(--color-gray-600);
         }
     </style>
+    <link rel="stylesheet" href="../student/style.css">
 </head>
 <body>
+<?php require('../student/header.php'); ?>
     <?php include_job_navigation('notifications'); ?>
 
-    <div class="notifications-container">
-        <h2 style="margin-bottom: 20px; color: #2d3748; font-weight: 600;">Job Application Updates</h2>
+    <!-- Page Header -->
+    <div class="saas-page-header">
+        <div class="saas-container">
+            <div class="saas-page-header-content">
+                <div class="saas-page-header-text">
+                    <h1 class="saas-page-header-title">Notifications</h1>
+                    <p class="saas-page-header-subtitle">Stay updated on your job application status and important updates</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="saas-container">
         
         <?php if (empty($notifications)): ?>
             <div class="no-notifications">
@@ -206,66 +220,72 @@ try {
                 <p>When your job applications are reviewed, you'll see updates here.</p>
             </div>
         <?php else: ?>
-            <?php foreach ($notifications as $notification): ?>
-                <?php
-                $card_class = 'notification-card ';
-                if ($notification['type'] === 'application') {
-                    $card_class .= 'application';
-                } elseif ($notification['type'] === 'status_update') {
-                    $card_class .= 'status_update';
-                } else {
-                    $card_class .= strtolower($notification['application_status'] ?? 'pending');
-                }
-                ?>
-                <div class="<?php echo $card_class; ?>">
-                    <div class="notification-title"><?php echo htmlspecialchars($notification['job_title']); ?></div>
-                    <div class="notification-company"><?php echo htmlspecialchars($notification['company_name']); ?></div>
+            <div class="notifications-list">
+                <?php foreach ($notifications as $notification): ?>
+                    <?php
+                    $card_class = 'notification-card ';
+                    if ($notification['type'] === 'application') {
+                        $card_class .= 'application';
+                    } elseif ($notification['type'] === 'status_update') {
+                        $card_class .= 'status_update';
+                    } else {
+                        $card_class .= strtolower($notification['application_status'] ?? 'pending');
+                    }
+                    
+                    // Get status badge
+                    $status = $notification['application_status'] ?? 'Pending';
+                    $badge_class = 'saas-badge ';
+                    $icon = '';
+                    switch(strtolower($status)) {
+                        case 'approved':
+                            $badge_class .= 'saas-badge-success';
+                            $icon = '✓';
+                            break;
+                        case 'rejected':
+                            $badge_class .= 'saas-badge-error';
+                            $icon = '✕';
+                            break;
+                        case 'shortlisted':
+                            $badge_class .= 'saas-badge-warning';
+                            $icon = '⭐';
+                            break;
+                        case 'hired':
+                            $badge_class .= 'saas-badge-success';
+                            $icon = '🎉';
+                            break;
+                        default:
+                            $badge_class .= 'saas-badge-gray';
+                            $icon = '⏳';
+                    }
+                    ?>
+                    <div class="<?php echo $card_class; ?>">
+                        <div class="notification-header">
+                            <div>
+                                <div class="notification-title"><?php echo htmlspecialchars($notification['job_title']); ?></div>
+                                <div class="notification-company"><?php echo htmlspecialchars($notification['company_name']); ?></div>
+                            </div>
+                            
+                            <?php if ($notification['type'] === 'application'): ?>
+                                <span class="saas-badge saas-badge-info">
+                                    📝 Submitted
+                                </span>
+                            <?php else: ?>
+                                <span class="<?php echo $badge_class; ?>">
+                                    <?php echo $icon . ' ' . $status; ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
 
-                    <?php if ($notification['type'] === 'application'): ?>
-                        <span class="notification-status status-application">
-                            📝 Application Submitted
-                        </span>
                         <div class="notification-message">
                             <?php echo htmlspecialchars($notification['message']); ?>
                         </div>
-                    <?php elseif ($notification['type'] === 'status_update'): ?>
-                        <span class="notification-status status-<?php echo strtolower($notification['application_status'] ?? 'pending'); ?>">
-                            <?php
-                            $status = $notification['application_status'] ?? 'Pending';
-                            $icon = '';
-                            switch(strtolower($status)) {
-                                case 'approved':
-                                    $icon = '✅';
-                                    break;
-                                case 'rejected':
-                                    $icon = '❌';
-                                    break;
-                                case 'shortlisted':
-                                    $icon = '⭐';
-                                    break;
-                                case 'hired':
-                                    $icon = '🎉';
-                                    break;
-                                default:
-                                    $icon = '⏳';
-                            }
-                            echo $icon . ' ' . $status;
-                            ?>
-                        </span>
-                        <div class="notification-message">
-                            <?php echo htmlspecialchars($notification['message']); ?>
-                        </div>
-                    <?php else: ?>
-                        <span class="notification-status status-<?php echo strtolower($notification['application_status'] ?? 'pending'); ?>">
-                            <?php echo $notification['application_status'] ?? 'Pending'; ?>
-                        </span>
-                    <?php endif; ?>
 
-                    <div class="notification-time">
-                        <?php echo date('F j, Y g:i A', strtotime($notification['notification_time'])); ?>
+                        <div class="notification-time">
+                            <?php echo date('F j, Y g:i A', strtotime($notification['notification_time'])); ?>
+                        </div>
                     </div>
-                </div>
-            <?php endforeach; ?>
+                <?php endforeach; ?>
+            </div>
         <?php endif; ?>
     </div>
 </body>

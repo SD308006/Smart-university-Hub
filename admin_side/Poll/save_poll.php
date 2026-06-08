@@ -1,4 +1,13 @@
 <?php
+session_start();
+require '../../UHab/admin/inc/essentials.php';
+
+// Check if admin is logged in and has appropriate role
+if (!isset($_SESSION['adminLogin']) || $_SESSION['adminLogin'] !== true || (!isSuperAdmin() && !isPollManager())) {
+    echo json_encode(['success' => false, 'message' => 'Access denied']);
+    exit;
+}
+
 // Display errors for debugging (remove in production)
 ini_set('display_errors', 1);
 error_reporting(E_ALL);

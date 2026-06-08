@@ -1,0 +1,111 @@
+body{
+    font-family: 'Segoe UI', sans-serif;
+    background:#f4f6fb;
+    margin:0;
+}
+
+.header{
+    background:#fff;
+    padding:18px;
+    font-size:22px;
+    font-weight:600;
+    border-bottom:1px solid #ddd;
+}
+
+.tabs{
+    display:flex;
+    gap:30px;
+    padding:15px 60px;
+}
+
+.tab{
+    text-decoration:none;
+    color:#666;
+    padding-bottom:5px;
+}
+
+.tab.active{
+    color:#2f5fb3;
+    border-bottom:3px solid #2f5fb3;
+}
+
+.poll-card{
+    background:#fff;
+    width:80%;
+    margin:20px auto;
+    padding:20px;
+    border-radius:8px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.08);
+}
+
+.poll-title{
+    font-size:18px;
+    font-weight:600;
+}
+
+.poll-time{
+    color:#888;
+    font-size:13px;
+    float:right;
+}
+
+.option{
+    display:flex;
+    align-items:center;
+    padding:12px;
+    border-radius:6px;
+    background:#f1f3f8;
+    margin:10px 0;
+    cursor:pointer;
+}
+
+.option input{
+    margin-right:10px;
+}
+
+.vote-btn{
+    background:#1f8b4c;
+    color:#fff;
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:6px;
+    font-size:16px;
+    cursor:pointer;
+}
+
+.result-row{
+    margin:12px 0;
+}
+
+.progress{
+    background:#e4e6eb;
+    border-radius:20px;
+    overflow:hidden;
+}
+
+.progress-bar{
+    height:10px;
+    background:#1877f2;
+}
+
+.back-btn{
+    margin-top:20px;
+    background:#777;
+    color:#fff;
+    padding:10px;
+    width:100%;
+    border:none;
+    border-radius:6px;
+}
+
+table{
+    width:80%;
+    margin:30px auto;
+    border-collapse:collapse;
+}
+
+th,td{
+    padding:12px;
+    border-bottom:1px solid #ddd;
+}

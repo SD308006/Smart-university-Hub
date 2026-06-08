@@ -5,60 +5,16 @@ if (!isset($_SESSION['adminLogin']) || $_SESSION['adminLogin'] !== true) {
     exit;
 }
 
-// Include database connection
+// Include database connection and access control
 require_once '../../db/db.php';
+require_once '../../UHab/admin/inc/essentials.php';
+adminLogin();
 
-// Add CSS for navigation
-echo '
-<style>
-    .nav-bar {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 15px 30px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 20px;
-    }
-
-    .nav-bar a {
-        color: white;
-        text-decoration: none;
-        padding: 8px 15px;
-        border-radius: 5px;
-        transition: background-color 0.3s;
-    }
-
-    .nav-bar a:hover {
-        background-color: rgba(255, 255, 255, 0.1);
-    }
-
-    .back-button {
-        display: inline-block;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        padding: 12px 25px;
-        border-radius: 25px;
-        text-decoration: none;
-        font-weight: 500;
-        transition: transform 0.3s ease;
-        margin-bottom: 20px;
-    }
-
-    .back-button:hover {
-        transform: translateY(-2px);
-    }
-</style>
-<div class="nav-bar">
-    <div>
-        <a href="../index.php" class="back-button">← Back to Admin Dashboard</a>
-    </div>
-    <div>
-        <a href="jobs.php">View All Jobs</a>
-        <a href="job_create.php">Create New Job</a>
-        <a href="job_applications.php">Job Applications</a>
-    </div>
-</div>
-';
+// Only superadmin, job_manager, and employee_admin can access
+if (!isSuperAdmin() && !isJobManager() && !isEmployeeAdmin()) {
+    header('Location: ../../UHab/admin/dashboard.php');
+    exit;
+}
 
 // Create applications table if it doesn't exist (for admin access)
 try {
@@ -105,7 +61,7 @@ if (isset($_POST['new_status']) && isset($_POST['application_id'])) {
 
         if ($application) {
             // Update application status
-            $stmt = $pdo->prepare("UPDATE applications SET status = ?, updated_at = NOW() WHERE id = ?");
+            $stmt = $pdo->prepare("UPDATE applications SET status = ? WHERE id = ?");
             $stmt->execute([$new_status, $application_id]);
 
             // Create notification for the student
@@ -146,29 +102,49 @@ try {
 // Get filter parameters
 $job_filter = $_GET['job_filter'] ?? 'all';
 
+// Check if job_id is provided (from jobs.php Applications button)
+if (isset($_GET['job_id']) && is_numeric($_GET['job_id'])) {
+    $job_filter = $_GET['job_id'];
+}
+
+// Build role-based conditions
+$role_condition = "";
+$role_params = [];
+
+if (!isSuperAdmin()) {
+    $admin_company = getAdminCompany();
+    if (!empty($admin_company)) {
+        $role_condition = " AND j.company_name = ?";
+        $role_params = [$admin_company];
+    }
+}
+
 // Fetch applications with job and student details
 try {
     if ($job_filter === 'all') {
-        $stmt = $pdo->prepare("
+        $query = "
             SELECT a.*, j.title as job_title, j.company_name,
-                   u.name as student_name, u.email, u.address, u.phonenum, u.reg_id, u.dob
+                    u.name as student_name, u.email, u.address, u.phonenum, u.reg_id, u.dob
             FROM applications a
             JOIN jobs j ON a.job_id = j.id
             JOIN user_cred u ON a.student_id = u.id
+            WHERE 1=1" . $role_condition . "
             ORDER BY a.applied_at DESC
-        ");
-        $stmt->execute();
+        ";
+        $stmt = $pdo->prepare($query);
+        $stmt->execute($role_params);
     } else {
-        $stmt = $pdo->prepare("
+        $query = "
             SELECT a.*, j.title as job_title, j.company_name,
-                   u.name as student_name, u.email, u.address, u.phonenum, u.reg_id, u.dob
+                    u.name as student_name, u.email, u.address, u.phonenum, u.reg_id, u.dob
             FROM applications a
             JOIN jobs j ON a.job_id = j.id
             JOIN user_cred u ON a.student_id = u.id
-            WHERE j.id = ?
+            WHERE j.id = ?" . $role_condition . "
             ORDER BY a.applied_at DESC
-        ");
-        $stmt->execute([$job_filter]);
+        ";
+        $stmt = $pdo->prepare($query);
+        $stmt->execute(array_merge([$job_filter], $role_params));
     }
     $applications = $stmt->fetchAll();
 } catch(PDOException $e) {
@@ -196,86 +172,32 @@ try {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/common.css">
     <style>
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #f5f7fa;
-            margin: 0;
-            padding: 0;
+            background-color: #f8f9fa;
         }
 
-        .admin-header {
-            background: white;
-            padding: 20px 30px;
-            border-bottom: 1px solid #e9ecef;
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 1rem;
+            margin-bottom: 2rem;
         }
 
-        .admin-title {
-            font-size: 2rem;
-            font-weight: 700;
-            color: #2d3748;
-            margin: 0;
-        }
-
-        .welcome-section {
-            margin: 20px 0;
-        }
-
-        .welcome-text {
-            color: #4a5568;
-            font-size: 1.1rem;
-        }
-
-        .admin-name {
-            color: #3182ce;
-            font-weight: 600;
-        }
-
-        .status-online {
-            color: #38a169;
-            font-weight: 600;
-        }
-
-        .nav-tabs {
-            border: none;
-            margin-top: 20px;
-        }
-
-        .nav-tabs .nav-link {
-            border: none;
-            color: #4a5568;
-            font-weight: 500;
-            padding: 12px 20px;
-            margin-right: 10px;
-            border-radius: 8px;
-            transition: all 0.3s ease;
-        }
-
-        .nav-tabs .nav-link.active {
-            background-color: #0bc5ea;
-            color: white;
-        }
-
-        .nav-tabs .nav-link:hover {
-            background-color: #e6fffa;
-        }
-
-        .main-content {
-            padding: 30px;
-        }
-
-        .page-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
+        .container {
+            max-width: 1200px;
         }
 
         .page-title {
-            font-size: 2rem;
-            font-weight: 700;
+            font-size: 1.75rem;
+            font-weight: 600;
             color: #2d3748;
-            margin: 0;
+            margin-bottom: 1.5rem;
+        }
+
+        .container {
+            max-width: 1200px;
         }
 
         .filter-dropdown {
@@ -549,23 +471,30 @@ try {
             gap: 10px;
         }
 
+        /* Action Buttons - Simple with subtle shadow */
         .resume-btn {
-            background: #3182ce;
+            background: #6b7280;
             color: white;
-            padding: 8px 16px;
+            padding: 10px 18px;
             border-radius: 8px;
             text-decoration: none;
-            font-size: 0.9rem;
-            font-weight: 600;
+            font-size: 0.875rem;
+            font-weight: 500;
             display: inline-flex;
             align-items: center;
-            gap: 5px;
-            transition: all 0.3s ease;
+            gap: 6px;
+            transition: opacity 0.2s ease;
+            border: none;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+            cursor: pointer;
         }
 
         .resume-btn:hover {
-            background: #2c5282;
-            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        .resume-btn i {
+            font-size: 1rem;
         }
 
         .no-resume {
@@ -597,6 +526,30 @@ try {
             display: flex;
             gap: 10px;
             flex-wrap: wrap;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        /* Responsive adjustments for action buttons */
+        @media (max-width: 768px) {
+            .action-buttons {
+                flex-direction: column;
+                gap: 8px;
+                width: 100%;
+            }
+
+            .resume-btn,
+            .profile-btn,
+            .update-btn {
+                width: 100%;
+                justify-content: center;
+                padding: 12px 18px;
+            }
         }
 
         .action-btn {
@@ -634,13 +587,51 @@ try {
         }
 
         .profile-btn {
-            background: #667eea;
+            background: #3182ce;
             color: white;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: opacity 0.2s ease;
+            border: none;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+            cursor: pointer;
         }
 
         .profile-btn:hover {
-            background: #5a67d8;
-            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        .profile-btn i {
+            font-size: 1rem;
+        }
+
+        .update-btn {
+            background: #f97316;
+            color: white;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: opacity 0.2s ease;
+            border: none;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+            cursor: pointer;
+        }
+
+        .update-btn:hover {
+            opacity: 0.9;
+        }
+
+        .update-btn i {
+            font-size: 1rem;
         }
 
         .download-btn {
@@ -682,13 +673,14 @@ try {
         .modal {
             display: none;
             position: fixed;
-            z-index: 1000;
+            z-index: 9999;
             left: 0;
             top: 0;
             width: 100%;
             height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
+            background-color: rgba(0, 0, 0, 0.6);
             animation: fadeIn 0.3s ease;
+            overflow-y: auto;
         }
 
         @keyframes fadeIn {
@@ -824,6 +816,61 @@ try {
             margin-bottom: 20px;
         }
 
+        /* PDF Modal Styles */
+        .pdf-modal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .pdf-modal-content {
+            background-color: white;
+            margin: 2% auto;
+            padding: 0;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 900px;
+            height: 90vh;
+            position: relative;
+            animation: slideIn 0.3s ease;
+        }
+
+        .pdf-close {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 10000;
+            background: white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .pdf-close:hover {
+            color: #000;
+        }
+
+        .pdf-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 10px;
+        }
+
         /* Responsive Design */
         @media (max-width: 768px) {
             .filters-section {
@@ -885,6 +932,12 @@ try {
                 margin: 10% auto;
                 width: 95%;
             }
+
+            .pdf-modal-content {
+                width: 95%;
+                height: 80vh;
+                margin: 5% auto;
+            }
         }
 
         /* Navigation responsive */
@@ -929,231 +982,141 @@ try {
                 padding: 8px 12px;
                 font-size: 0.8rem;
             }
+
+            .pdf-modal-content {
+                width: 98%;
+                height: 70vh;
+                margin: 10% auto;
+            }
         }
     </style>
 </head>
 <body>
-    <!-- Admin Header -->
-    <div class="admin-header">
-        <h1 class="admin-title">ADMIN PORTAL</h1>
-        <div class="welcome-section">
-            <p class="welcome-text">
-                Welcome back, <span class="admin-name">Sudipta</span> •
-                System Status: <span class="status-online">ONLINE</span>
-            </p>
-        </div>
-
-        <!-- Navigation Tabs -->
-        <ul class="nav nav-tabs" id="adminTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-                <a class="nav-link" href="dashboard.php">
-                    📊 Job Dashboard
-                </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <a class="nav-link" href="jobs.php">
-                    💼 Jobs
-                </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <a class="nav-link active" href="job_applications.php">
-                    👥 Applications
-                </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <a class="nav-link" href="job_create.php">
-                    ➕ Create Job
-                </a>
-            </li>
-        </ul>
-    </div>
-
-    <!-- Main Content -->
+<div class="dashboard-container">
+    <?php require_once '../../UHab/admin/inc/dashboard_sidebar.php'; ?>
+    
     <div class="main-content">
+        <!-- Top Navigation Bar -->
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 15px 30px; border-radius: 10px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+            <h1 style="color: white; margin: 0; font-size: 1.75rem; font-weight: 700;">👥 Job Applications</h1>
+            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                <a href="jobs.php" style="background: rgba(255,255,255,0.2); color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+                    💼 View All Jobs
+                </a>
+                <a href="job_create.php" style="background: rgba(255,255,255,0.2); color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+                    ➕ Create New Job
+                </a>
+                <a href="job_applications.php" style="background: rgba(255,255,255,0.2); color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+                    👥 Job Applications
+                </a>
+            </div>
+        </div>
+    
+    <div class="container">
         <?php if (isset($success_message)): ?>
-            <div class="alert alert-success">
+            <div class="alert alert-success alert-dismissible fade show">
                 <?php echo htmlspecialchars($success_message); ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         <?php endif; ?>
 
         <?php if (isset($error_message)): ?>
-            <div class="alert alert-danger">
+            <div class="alert alert-danger alert-dismissible fade show">
                 <?php echo htmlspecialchars($error_message); ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         <?php endif; ?>
 
-        <!-- Page Header -->
-        <div class="page-header">
-            <h2 class="page-title">Job Applications</h2>
-            <select class="filter-dropdown" onchange="window.location.href='?job_filter=' + this.value">
-                <option value="all" <?php echo $job_filter === 'all' ? 'selected' : ''; ?>>All Jobs</option>
-                <?php foreach ($jobs as $job): ?>
-                    <option value="<?php echo $job['id']; ?>" <?php echo $job_filter == $job['id'] ? 'selected' : ''; ?>>
-                        <?php echo htmlspecialchars($job['title']); ?> - <?php echo htmlspecialchars($job['company_name']); ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </div>
-
-
-
-        <!-- Filters and Search -->
-        <div class="filters-section">
-            <div class="search-container">
-                <input type="text" id="searchInput" placeholder="Search by student name or email..." class="search-input">
-                <button class="search-btn">🔍</button>
-            </div>
-            <div class="filter-container">
-                <select id="jobFilter" class="filter-select">
-                    <option value="all">All Jobs</option>
-                    <?php foreach ($jobs as $job): ?>
-                        <option value="<?php echo $job['id']; ?>" <?php echo $job_filter == $job['id'] ? 'selected' : ''; ?>>
-                            <?php echo htmlspecialchars($job['title']); ?> - <?php echo htmlspecialchars($job['company_name']); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <select id="statusFilter" class="filter-select">
-                    <option value="all">All Status</option>
-                    <option value="Pending">Pending</option>
-            
-                    <option value="Shortlisted">Shortlisted</option>
-                    <option value="Approved">Approved</option>
-                    <option value="Rejected">Rejected</option>
-    
-                </select>
-            </div>
-        </div>
-
-        <!-- Applications Cards -->
-        <div class="applications-container">
-            <?php if (empty($applications)): ?>
-                <div class="no-applications">
-                    <div class="no-apps-icon">📋</div>
-                    <h3>No applications found</h3>
-                    <p>Applications will appear here once students start applying for jobs.</p>
+        <!-- Filters Section -->
+        <div class="mb-3">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <select class="form-select" onchange="window.location.href='?job_filter=' + this.value">
+                        <option value="all" <?php echo $job_filter === 'all' ? 'selected' : ''; ?>>All Jobs</option>
+                        <?php foreach ($jobs as $job): ?>
+                            <option value="<?php echo $job['id']; ?>" <?php echo $job_filter == $job['id'] ? 'selected' : ''; ?>>
+                                <?php echo htmlspecialchars($job['title']); ?> - <?php echo htmlspecialchars($job['company_name']); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
-            <?php else: ?>
-                <div class="applications-grid">
+                <div class="col-md-6">
+                    <input type="text" id="searchInput" placeholder="Search by student name or email..." class="form-control">
+                </div>
+            </div>
+        </div>
+
+        <!-- Applications Table -->
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table id="applicationsTable" class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Job Title</th>
+                        <th>Company</th>
+                        <th>Status</th>
+                        <th>Applied Date</th>
+                        <th>Resume</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
                     <?php foreach ($applications as $app): ?>
-                        <div class="application-card" data-student-name="<?php echo htmlspecialchars(strtolower($app['student_name'])); ?>"
-                                                   data-email="<?php echo htmlspecialchars(strtolower($app['email'])); ?>"
-                                                   data-job-id="<?php echo $app['job_id']; ?>"
-                                                   data-status="<?php echo $app['status']; ?>">
-                            <div class="card-header">
-                                <div class="student-avatar">
-                                    <span><?php echo strtoupper(substr($app['student_name'], 0, 1)); ?></span>
-                                </div>
-                                <div class="student-basic-info">
-                                    <h3 class="student-name"><?php echo htmlspecialchars($app['student_name']); ?></h3>
-                                    <p class="student-email"><?php echo htmlspecialchars($app['email']); ?></p>
-                                    <p class="applied-date">Applied <?php echo date('M d, Y \a\t g:i A', strtotime($app['applied_at'])); ?></p>
-                                </div>
-                                <div class="status-badge status-<?php echo strtolower($app['status']); ?>">
-                                    <?php echo htmlspecialchars($app['status']); ?>
-                                </div>
-                            </div>
-
-                            <div class="card-body">
-                                <div class="info-section">
-                                    <h4>🎓 Student Information</h4>
-                                    <div class="info-grid">
-                                        <div class="info-item">
-                                            <span class="info-label">Registration ID:</span>
-                                            <span class="info-value"><?php echo htmlspecialchars($app['reg_id']); ?></span>
-                                        </div>
-                                        <div class="info-item">
-                                            <span class="info-label">Phone:</span>
-                                            <span class="info-value"><?php echo htmlspecialchars($app['phonenum']); ?></span>
-                                        </div>
-                                        <div class="info-item">
-                                            <span class="info-label">Date of Birth:</span>
-                                            <span class="info-value"><?php echo date('M d, Y', strtotime($app['dob'])); ?></span>
-                                        </div>
-                                        <div class="info-item">
-                                            <span class="info-label">Address:</span>
-                                            <span class="info-value"><?php echo htmlspecialchars($app['address']); ?></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="info-section">
-                                    <h4>💼 Job Information</h4>
-                                    <div class="job-details">
-                                        <h5><?php echo htmlspecialchars($app['job_title']); ?></h5>
-                                        <p class="company-name"><?php echo htmlspecialchars($app['company_name']); ?></p>
-                                        <div class="availability-badge">
-                                            Available: <?php echo htmlspecialchars($app['availability'] ?? 'Not specified'); ?>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="info-section">
-                                    <h4>📝 Application Details</h4>
-                                    <div class="application-content">
-                                        <div class="cover-letter-preview">
-                                            <h5>Cover Letter:</h5>
-                                            <p><?php
-                                                $cover_letter = $app['cover_letter'] ?? '';
-                                                if (strlen($cover_letter) > 100) {
-                                                    echo htmlspecialchars(substr($cover_letter, 0, 100)) . '...';
-                                                } else {
-                                                    echo htmlspecialchars($cover_letter);
-                                                }
-                                            ?></p>
-                                            <?php if (strlen($cover_letter) > 100): ?>
-                                                <button class="view-full-letter-btn" onclick="showFullLetter(<?php echo $app['id']; ?>, '<?php echo addslashes($cover_letter); ?>')">
-                                                    📖 View Full Letter
-                                                </button>
-                                            <?php endif; ?>
-                                        </div>
-                                        <div class="resume-section">
-                                            <?php if (!empty($app['resume_path'])): ?>
-                                                <?php
-                                                // Handle both old and new path formats
-                                                $resume_path = $app['resume_path'];
-
-                                                // If path starts with '../../uploads/resumes/', extract just the filename
-                                                if (strpos($resume_path, '../../uploads/resumes/') === 0) {
-                                                    $filename = basename($resume_path);
-                                                    $resume_file_path = '../../uploads/resumes/' . $filename;
-                                                } elseif (strpos($resume_path, '../uploads/resumes/') === 0) {
-                                                    // Already in new format, but need to adjust for admin directory
-                                                    $filename = basename($resume_path);
-                                                    $resume_file_path = '../../uploads/resumes/' . $filename;
-                                                } else {
-                                                    // Just filename, construct full path from admin directory
-                                                    $resume_file_path = '../../uploads/resumes/' . $resume_path;
-                                                }
-
-                                                if (file_exists($resume_file_path)): ?>
-                                                    <a href="<?php echo htmlspecialchars($resume_file_path); ?>" target="_blank" class="resume-btn">
-                                                        📄 Download Resume
-                                                    </a>
-                                                <?php else: ?>
-                                                    <span class="no-resume">Resume file not found: <?php echo htmlspecialchars($resume_path); ?> (Path: <?php echo htmlspecialchars($resume_file_path); ?>)</span>
-                                                <?php endif; ?>
-                                            <?php else: ?>
-                                                <span class="no-resume">No resume uploaded</span>
-                                            <?php endif; ?>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="card-actions">
-                                <button class="action-btn approve-btn" onclick="updateStatus(<?php echo $app['id']; ?>, 'Pending')">
-                                    ⏳ Pending
-                                </button>
-                                <button class="action-btn profile-btn" onclick="showStudentProfile(<?php echo $app['id']; ?>)">
-                                    👤 View Profile
+                    <tr>
+                        <td data-label="Student Name"><?php echo htmlspecialchars($app['student_name']); ?></td>
+                        <td data-label="Job Title"><?php echo htmlspecialchars($app['job_title']); ?></td>
+                        <td data-label="Company"><?php echo htmlspecialchars($app['company_name']); ?></td>
+                        <td data-label="Status">
+                            <span class="status-badge status-<?php echo strtolower($app['status']); ?>">
+                                <?php echo htmlspecialchars($app['status']); ?>
+                            </span>
+                        </td>
+                        <td data-label="Applied Date"><?php echo date('M d, Y', strtotime($app['applied_at'])); ?></td>
+                        <td data-label="Resume">
+                            <?php if (!empty($app['resume_path'])): ?>
+                                <?php
+                                $resume_file_path = '../../uploads/resumes/' . basename($app['resume_path']);
+                                if (file_exists($resume_file_path)): ?>
+                                    <button type="button" class="resume-btn" onclick="showPdfModal('<?php echo htmlspecialchars($resume_file_path); ?>')">
+                                        <i class="bi bi-file-earmark-pdf-fill"></i>
+                                        <span>View</span>
+                                    </button>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                        </td>
+                        <td data-label="Actions">
+                            <div class="action-buttons">
+                                <button type="button" class="update-btn" onclick="updateStatus(<?php echo $app['id']; ?>, '<?php echo $app['status']; ?>')">
+                                    <i class="bi bi-lightning-fill"></i>
+                                    <span>Update</span>
                                 </button>
                             </div>
-                        </div>
+                        </td>
+                    </tr>
                     <?php endforeach; ?>
+                </tbody>
+            </table>
+            </div>
+            
+            <!-- Pagination -->
+            <div class="d-flex justify-content-center align-items-center p-3 border-top">
+                <div id="pagination" class="pagination-buttons">
+                    <!-- Pagination buttons will be inserted here by JavaScript -->
                 </div>
-            <?php endif; ?>
+            </div>
         </div>
+    </div> <!-- Close container -->
+    </div> <!-- Close main-content -->
+</div> <!-- Close dashboard-container -->
+
+<!-- PDF Viewer Modal -->
+<div id="pdfModal" class="pdf-modal">
+    <div class="pdf-modal-content">
+        <span class="pdf-close" onclick="closePdfModal()">&times;</span>
+        <iframe id="pdfViewer" class="pdf-iframe"></iframe>
     </div>
+</div>
 
     <!-- Student Profile Modal -->
     <div id="studentProfileModal" class="modal">
@@ -1183,26 +1146,23 @@ try {
     <div id="statusModal" class="modal">
         <div class="modal-content status-modal">
             <div class="modal-header">
-                <h3>Update Application Status</h3>
-                <button class="modal-close" onclick="closeModal()">&times;</button>
+                <h3 style="margin: 0; color: #2d3748;">⚡ Update Application Status</h3>
+                <button class="modal-close" onclick="closeModal()" style="background: none; border: none; font-size: 28px; cursor: pointer; color: #4a5568;">&times;</button>
             </div>
-            <div class="status-form-container">
-                <form id="statusUpdateForm" method="POST">
+            <div class="status-form-container" style="padding: 25px;">
+                <form id="statusUpdateForm" method="POST" action="">
                     <input type="hidden" name="application_id" id="statusApplicationId">
-                    <div class="form-group">
-                        <label for="newStatus">Select New Status:</label>
-                        <select name="new_status" id="newStatus" class="status-select">
-                            <option value="Pending">Pending</option>
-                            <option value="Reviewed">Reviewed</option>
-                            <option value="Shortlisted">Shortlisted</option>
-                            <option value="Approved">Approved</option>
-                            <option value="Rejected">Rejected</option>
-                            <option value="Hired">Hired</option>
+                    <div class="mb-3">
+                        <label for="newStatus" class="form-label" style="font-weight: 600; color: #2d3748;">Select New Status:</label>
+                        <select name="new_status" id="newStatus" class="form-select form-select-lg" required style="padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 1rem;">
+                            <option value="Pending">⏳ Pending</option>
+                            <option value="Approved">✅ Approved</option>
+                            <option value="Rejected">❌ Rejected</option>
                         </select>
                     </div>
-                    <div class="form-actions">
-                        <button type="submit" class="btn-primary">Update Status</button>
-                        <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                    <div class="d-flex gap-2 justify-content-end mt-4">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal()" style="padding: 10px 20px;">Cancel</button>
+                        <button type="submit" class="btn btn-primary" style="padding: 10px 20px; background: #0bc5ea; border: none;">Update Status</button>
                     </div>
                 </form>
             </div>
@@ -1211,135 +1171,133 @@ try {
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Search functionality
-            const searchInput = document.getElementById('searchInput');
-            const jobFilter = document.getElementById('jobFilter');
-            const statusFilter = document.getElementById('statusFilter');
-            const applicationCards = document.querySelectorAll('.application-card');
-
-            function filterApplications() {
-                const searchTerm = searchInput.value.toLowerCase();
-                const selectedJob = jobFilter.value;
-                const selectedStatus = statusFilter.value;
-
-                applicationCards.forEach(card => {
-                    const studentName = card.getAttribute('data-student-name');
-                    const email = card.getAttribute('data-email');
-                    const jobId = card.getAttribute('data-job-id');
-                    const status = card.getAttribute('data-status');
-
-                    const matchesSearch = studentName.includes(searchTerm) || email.includes(searchTerm);
-                    const matchesJob = selectedJob === 'all' || jobId === selectedJob;
-                    const matchesStatus = selectedStatus === 'all' || status === selectedStatus;
-
-                    if (matchesSearch && matchesJob && matchesStatus) {
-                        card.style.display = 'block';
-                    } else {
-                        card.style.display = 'none';
-                    }
+        // Define functions globally first (before DOMContentLoaded)
+        window.updateStatus = function(applicationId, currentStatus) {
+            console.log('Update Status clicked:', applicationId, currentStatus);
+            const modal = document.getElementById('statusModal');
+            const appIdInput = document.getElementById('statusApplicationId');
+            const statusSelect = document.getElementById('newStatus');
+            
+            if (modal && appIdInput && statusSelect) {
+                appIdInput.value = applicationId;
+                statusSelect.value = currentStatus;
+                modal.style.display = 'block';
+                document.body.style.overflow = 'hidden';
+                console.log('Modal opened - App ID:', applicationId, 'Status:', currentStatus);
+            } else {
+                console.error('Modal elements not found:', {
+                    modal: !!modal,
+                    appIdInput: !!appIdInput,
+                    statusSelect: !!statusSelect
                 });
             }
+        };
 
-            searchInput.addEventListener('input', filterApplications);
-            jobFilter.addEventListener('change', filterApplications);
-            statusFilter.addEventListener('change', filterApplications);
+        window.closeModal = function() {
+            document.getElementById('studentProfileModal').style.display = 'none';
+            document.getElementById('statusModal').style.display = 'none';
+            document.getElementById('coverLetterModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+            console.log('Modal closed');
+        };
 
-            // Status update functions
-            window.updateStatus = function(applicationId, newStatus) {
-                document.getElementById('statusApplicationId').value = applicationId;
-                document.getElementById('newStatus').value = newStatus;
-                document.getElementById('statusModal').style.display = 'block';
-            };
-
-            // Cover letter modal
-            window.showFullLetter = function(applicationId, coverLetter) {
-                document.getElementById('coverLetterContent').textContent = coverLetter;
-                document.getElementById('coverLetterModal').style.display = 'block';
-            };
-
-            // Student profile modal
-            window.showStudentProfile = function(applicationId) {
-                // Here you would typically fetch student data via AJAX
-                // For now, we'll show a placeholder
-                const profileContent = document.getElementById('profileContent');
-                profileContent.innerHTML = `
-                    <div style="text-align: center; padding: 40px;">
-                        <h4>Student Profile Details</h4>
-                        <p>Application ID: ${applicationId}</p>
-                        <p>Full student profile would be loaded here via AJAX</p>
-                        <div style="margin-top: 20px;">
-                            <h5>📧 Contact Information</h5>
-                            <p>Email and phone details would be displayed here</p>
-                        </div>
-                        <div style="margin-top: 20px;">
-                            <h5>📄 Documents</h5>
-                            <p>Resume and other documents would be available for download</p>
-                        </div>
+        window.showStudentProfile = function(applicationId) {
+            const profileContent = document.getElementById('profileContent');
+            profileContent.innerHTML = `
+                <div style="text-align: center; padding: 40px;">
+                    <h4>Student Profile Details</h4>
+                    <p>Application ID: ${applicationId}</p>
+                    <p>Full student profile would be loaded here via AJAX</p>
+                    <div style="margin-top: 20px;">
+                        <h5>📧 Contact Information</h5>
+                        <p>Email and phone details would be displayed here</p>
                     </div>
-                `;
-                document.getElementById('studentProfileModal').style.display = 'block';
-            };
+                    <div style="margin-top: 20px;">
+                        <h5>📄 Documents</h5>
+                        <p>Resume and other documents would be available for download</p>
+                    </div>
+                </div>
+            `;
+            document.getElementById('studentProfileModal').style.display = 'block';
+        };
 
-            // Modal close functions
-            window.closeModal = function() {
-                document.getElementById('studentProfileModal').style.display = 'none';
-                document.getElementById('statusModal').style.display = 'none';
-                document.getElementById('coverLetterModal').style.display = 'none';
-            };
+        window.showFullLetter = function(applicationId, coverLetter) {
+            document.getElementById('coverLetterContent').textContent = coverLetter;
+            document.getElementById('coverLetterModal').style.display = 'block';
+        };
+
+        window.showPdfModal = function(pdfPath) {
+            const modal = document.getElementById('pdfModal');
+            const iframe = document.getElementById('pdfViewer');
+            if (modal && iframe) {
+                iframe.src = pdfPath;
+                modal.style.display = 'block';
+                document.body.style.overflow = 'hidden';
+            }
+        };
+
+        window.closePdfModal = function() {
+            const modal = document.getElementById('pdfModal');
+            const iframe = document.getElementById('pdfViewer');
+            if (modal && iframe) {
+                modal.style.display = 'none';
+                iframe.src = '';
+                document.body.style.overflow = 'auto';
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM Loaded - Initializing...');
+            
+            // Search functionality
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.addEventListener('input', function() {
+                    const searchTerm = this.value.toLowerCase();
+                    const tableRows = document.querySelectorAll('#applicationsTable tbody tr');
+                    
+                    tableRows.forEach(row => {
+                        const text = row.textContent.toLowerCase();
+                        row.style.display = text.includes(searchTerm) ? '' : 'none';
+                    });
+                });
+            }
 
             // Close modals when clicking outside
             window.onclick = function(event) {
                 const studentModal = document.getElementById('studentProfileModal');
                 const statusModal = document.getElementById('statusModal');
                 const coverLetterModal = document.getElementById('coverLetterModal');
+                const pdfModal = document.getElementById('pdfModal');
 
                 if (event.target == studentModal) {
                     studentModal.style.display = 'none';
+                    document.body.style.overflow = 'auto';
                 }
                 if (event.target == statusModal) {
                     statusModal.style.display = 'none';
+                    document.body.style.overflow = 'auto';
                 }
                 if (event.target == coverLetterModal) {
                     coverLetterModal.style.display = 'none';
+                    document.body.style.overflow = 'auto';
+                }
+                if (event.target == pdfModal) {
+                    closePdfModal();
                 }
             };
 
             // Status form submission
-            document.getElementById('statusUpdateForm').addEventListener('submit', function(e) {
-                // Add loading state
-                const submitBtn = this.querySelector('.btn-primary');
-                const originalText = submitBtn.textContent;
-                submitBtn.textContent = 'Updating...';
-                submitBtn.disabled = true;
-
-                // Form will submit normally, page will refresh
-                setTimeout(() => {
-                    this.submit();
-                }, 500);
-            });
-
-            // Add smooth animations
-            const observerOptions = {
-                threshold: 0.1,
-                rootMargin: '0px 0px -50px 0px'
-            };
-
-            const observer = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        entry.target.style.opacity = '1';
-                        entry.target.style.transform = 'translateY(0)';
+            const statusForm = document.getElementById('statusUpdateForm');
+            if (statusForm) {
+                statusForm.addEventListener('submit', function(e) {
+                    const submitBtn = this.querySelector('.btn-primary');
+                    if (submitBtn) {
+                        submitBtn.textContent = 'Updating...';
+                        submitBtn.disabled = true;
                     }
                 });
-            }, observerOptions);
-
-            applicationCards.forEach(card => {
-                card.style.opacity = '0';
-                card.style.transform = 'translateY(20px)';
-                card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
-                observer.observe(card);
-            });
+            }
         });
     </script>
 </body>

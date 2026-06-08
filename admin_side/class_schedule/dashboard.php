@@ -5,7 +5,8 @@ if (!isset($_SESSION['adminLogin']) || $_SESSION['adminLogin'] !== true) {
     exit;
 }
 require_once '../../db/db.php';
-require_once 'links.php';
+require_once '../../UHab/admin/inc/essentials.php';
+adminLogin();
 // Fetch schedule stats
 $total_schedules = $pdo->query("SELECT COUNT(*) FROM class_schedule")->fetchColumn();
 $upcoming_schedules = $pdo->query("SELECT COUNT(*) FROM class_schedule WHERE schedule_date >= CURDATE()")->fetchColumn();
@@ -27,11 +28,17 @@ $active_schedules = $total_schedules; // For now, all are active
         }
 
         .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
             width: 250px;
+            height: 100vh;
             background-color: #343a40;
             color: white;
             padding: 20px 0;
             transition: all 0.3s ease;
+            overflow-y: auto;
+            z-index: 1000;
         }
 
         .sidebar.collapsed {
@@ -90,140 +97,162 @@ $active_schedules = $total_schedules; // For now, all are active
 
         .main-content {
             flex: 1;
+            margin-left: 250px;
             background-color: #f8f9fa;
             padding: 20px;
+            width: calc(100% - 250px);
+            overflow-x: visible;
         }
 
         .content-wrapper {
-            max-width: 1200px;
-            margin: 0 auto;
+            width: 100%;
+            padding: 0;
         }
 
         body { background: #f5f7fa; }
         .dashboard-header {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
-            padding: 30px;
-            border-radius: 20px;
+            padding: 25px 30px;
+            border-radius: 12px;
             margin-bottom: 20px;
             text-align: center;
             position: relative;
         }
         .dashboard-header h1 {
             margin: 0;
-            font-size: 2.7rem;
-            font-weight: 800;
+            font-size: 2rem;
+            font-weight: 700;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 16px;
+            gap: 12px;
         }
         .dashboard-header p {
-            margin: 10px 0 0 0;
-            font-size: 1.2rem;
+            margin: 8px 0 0 0;
+            font-size: 1rem;
             opacity: 0.95;
             font-weight: 500;
         }
         .nav-bar {
             display: flex;
-            gap: 18px;
+            gap: 15px;
             background: transparent;
-            padding: 0 0 0 0;
+            padding: 0;
             align-items: center;
-            margin: 0 auto 30px auto;
+            margin: 0 auto 20px auto;
             justify-content: center;
         }
         .nav-btn {
             display: flex;
             align-items: center;
             gap: 8px;
-            padding: 14px 32px;
+            padding: 10px 24px;
             border: none;
-            border-radius: 12px;
-            font-size: 1.15rem;
+            border-radius: 8px;
+            font-size: 0.95rem;
             font-weight: 600;
-            background: #f3f7fa;
-            color: #222;
+            background: #0bc5ea;
+            color: white;
             cursor: pointer;
-            transition: background 0.2s, color 0.2s;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(11, 197, 234, 0.2);
+        }
+        .nav-btn:hover {
+            background: #0891b2;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(11, 197, 234, 0.3);
         }
         .nav-btn.active {
-            background: #06b6d4;
+            background: linear-gradient(135deg, #0bc5ea, #0891b2);
             color: #fff;
         }
         .nav-btn .icon {
-            font-size: 1.3rem;
+            font-size: 1.1rem;
         }
         .stats-section {
             background: white;
-            border-radius: 15px;
-            padding: 30px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-            margin-bottom: 30px;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 25px;
         }
         .stats-section h2 {
-            color: #222;
-            font-size: 2rem;
+            color: #2d3748;
+            font-size: 1.5rem;
             font-weight: 700;
-            margin-bottom: 24px;
+            margin-bottom: 20px;
         }
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 28px;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
         }
         .stat-card {
             text-align: left;
-            padding: 28px 24px;
-            border-radius: 18px;
-            background: linear-gradient(135deg, #38e97b 0%, #43e97b 100%);
+            padding: 20px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #48bb78, #38a169);
             color: white;
             display: flex;
             align-items: center;
-            gap: 18px;
-            font-size: 1.3rem;
+            gap: 15px;
+            font-size: 1rem;
             font-weight: 600;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
         }
         .stat-card .stat-icon {
-            font-size: 2.2rem;
-            background: #fff;
-            border-radius: 8px;
-            padding: 6px 10px;
-            color: #222;
-            margin-right: 10px;
+            font-size: 2rem;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 10px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 50px;
         }
         .stat-card.blue {
-            background: linear-gradient(135deg,#3182ce 0%,#6b8dd6 100%);
+            background: linear-gradient(135deg, #4299e1, #3182ce);
         }
         .stat-card.purple {
-            background: linear-gradient(135deg,#805ad5 0%,#b794f4 100%);
+            background: linear-gradient(135deg, #9f7aea, #805ad5);
         }
         .stat-number {
-            font-size: 2.1rem;
-            font-weight: 800;
-            margin-bottom: 2px;
-            margin-right: 8px;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            display: block;
         }
         .stat-label {
-            font-size: 1.1rem;
+            font-size: 0.9rem;
             opacity: 0.95;
             font-weight: 500;
+            display: block;
         }
 
         /* Responsive design */
         @media (max-width: 768px) {
-            .dashboard-container {
-                flex-direction: column;
-            }
-
-            .sidebar {
-                width: 100%;
-                order: 2;
-            }
-
             .main-content {
-                order: 1;
+                margin-left: 0;
+                width: 100%;
+                padding: 15px;
+            }
+
+            .dashboard-header {
+                padding: 20px;
+            }
+
+            .dashboard-header h1 {
+                font-size: 1.5rem;
+            }
+
+            .dashboard-header p {
+                font-size: 0.9rem;
             }
 
             .stats-grid {
@@ -239,17 +268,29 @@ $active_schedules = $total_schedules; // For now, all are active
                 width: 100%;
                 justify-content: center;
             }
+            
+            .stat-card {
+                padding: 18px;
+            }
         }
 
         /* Toggle button for mobile */
         .sidebar-toggle {
             display: none;
-            background: #007bff;
+            background: linear-gradient(135deg, #667eea, #764ba2);
             color: white;
             border: none;
-            padding: 10px;
-            border-radius: 5px;
-            margin-bottom: 20px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
         }
 
         @media (max-width: 768px) {
@@ -258,69 +299,21 @@ $active_schedules = $total_schedules; // For now, all are active
             }
 
             .sidebar {
-                display: none;
+                position: fixed;
+                left: -250px;
+                transition: left 0.3s ease;
+                z-index: 1001;
             }
 
             .sidebar.show {
-                display: block;
+                left: 0;
             }
         }
     </style>
 </head>
 <body>
     <div class="dashboard-container">
-        <!-- Sidebar -->
-        <div class="sidebar" id="sidebar">
-            <div class="sidebar-header">
-                <h4>Admin Panel</h4>
-            </div>
-            <ul class="nav-menu">
-                <li><a href="../UHab/admin/dashboard.php">
-                    <span class="nav-icon">🏠</span>
-                    Dashboard
-                </a></li>
-                <li><a href="../UHab/admin/users.php">
-                    <span class="nav-icon">👥</span>
-                    Students
-                </a></li>
-                <li><a href="../jobs/dashboard.php">
-                    <span class="nav-icon">💼</span>
-                    Job & Applications Management
-                </a></li>
-                <li><a href="dashboard.php" class="active">
-                    <span class="nav-icon">📅</span>
-                    Class Schedule
-                </a></li>
-                <li><a href="../feedback/feedback.php">
-                    <span class="nav-icon">💬</span>
-                    Feedback
-                </a></li>
-                <li><a href="../events/dynamic_calendar.php">
-                    <span class="nav-icon">📅</span>
-                    Events
-                </a></li>
-                <li><a href="../contests/display.php">
-                    <span class="nav-icon">🏆</span>
-                    Contests
-                </a></li>
-                <li><a href="../calculator.php">
-                    <span class="nav-icon">🧮</span>
-                    Calculator
-                </a></li>
-                <li><a href="../Poll/poll.php">
-                    <span class="nav-icon">📚</span>
-                    Make Poll
-                </a></li>
-                <li><a href="../settings.php">
-                    <span class="nav-icon">⚙️</span>
-                    Settings
-                </a></li>
-                <li><a href="../UHab/admin/logout.php">
-                    <span class="nav-icon">🚪</span>
-                    Logout
-                </a></li>
-            </ul>
-        </div>
+        <?php require_once '../../UHab/admin/inc/dashboard_sidebar.php'; ?>
 
         <!-- Main Content -->
         <div class="main-content">

@@ -3,7 +3,7 @@ session_start();
 
 // Check if student is logged in
 if (!(isset($_SESSION['login']) && $_SESSION['login'] == true)) {
-    header('Location: ../UHab/student/base.php');
+    header('Location: ../student/base.php');
     exit;
 }
 
@@ -72,87 +72,156 @@ $student_id = $_SESSION['uId'] ?? 1;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Browse Jobs - UniVerse</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="saas-design-system.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 20px;
-            border-radius: 10px;
-            color: white;
-        }
-        .search-filter {
-            background: white;
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 30px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-        .filter-row {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-        }
-        .filter-group {
-            display: flex;
-            flex-direction: column;
-        }
-        .form-label {
-            font-weight: 600;
-            margin-bottom: 5px;
-            color: #333;
-        }
-        .form-control {
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            font-size: 14px;
-        }
-        .btn {
-            padding: 10px 20px;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: 600;
-            text-decoration: none;
-            display: inline-block;
-            text-align: center;
-        }
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-        .btn-secondary {
-            background: #6c757d;
-            color: white;
-        }
-        .jobs-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 20px;
-            margin-bottom: 40px;
+        /* Browse Jobs Page Styles - SaaS Design */
+        .search-filter-card {
+            background: var(--color-white);
+            border: 1px solid var(--color-gray-200);
+            border-radius: var(--radius-xl);
+            padding: var(--space-8);
+            margin-bottom: var(--space-8);
+            box-shadow: var(--shadow-base);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 1) 0%, rgba(249, 250, 252, 1) 100%);
         }
         
+        .filter-title {
+            font-size: var(--font-size-xl);
+            font-weight: var(--font-weight-bold);
+            color: var(--color-gray-900);
+            margin-bottom: var(--space-5);
+            letter-spacing: -0.015em;
+        }
+        
+        .filter-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-4);
+        }
+        
+        /* Job Cards Grid */
+        .jobs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: var(--space-6);
+            margin-bottom: var(--space-8);
+        }
+        
+        .job-card {
+            background: var(--color-white);
+            border: 1px solid var(--color-gray-200);
+            border-radius: var(--radius-xl);
+            padding: var(--space-6);
+            box-shadow: var(--shadow-base);
+            transition: all var(--transition-base);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-4);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .job-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--gradient-primary);
+            opacity: 0;
+            transition: opacity var(--transition-base);
+        }
+        
+        .job-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-primary-lg);
+            border-color: var(--color-primary);
+        }
+        
+        .job-card:hover::before {
+            opacity: 1;
+        }
+        
+        .job-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: var(--space-3);
+        }
+        
+        .job-title {
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-gray-900);
+            margin-bottom: var(--space-1);
+        }
+        
+        .company-name {
+            color: var(--color-primary);
+            font-weight: var(--font-weight-medium);
+            font-size: var(--font-size-sm);
+        }
+        
+        .job-meta {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
+        }
+        
+        .job-meta-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+            font-size: var(--font-size-sm);
+            color: var(--color-gray-600);
+        }
+        
+        .job-meta-icon {
+            width: 16px;
+            text-align: center;
+        }
+        
+        .job-description {
+            color: var(--color-gray-600);
+            font-size: var(--font-size-sm);
+            line-height: var(--line-height-relaxed);
+        }
+        
+        .job-actions {
+            display: flex;
+            gap: var(--space-3);
+            margin-top: auto;
+        }
+        
+        /* Empty State */
+        .no-jobs {
+            text-align: center;
+            padding: var(--space-16) var(--space-6);
+            background: var(--color-white);
+            border: 1px solid var(--color-gray-200);
+            border-radius: var(--radius-lg);
+        }
+        
+        .no-jobs h3 {
+            font-size: var(--font-size-2xl);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-gray-900);
+            margin-bottom: var(--space-2);
+        }
+        
+        .no-jobs p {
+            color: var(--color-gray-600);
+            margin-bottom: var(--space-6);
+        }
+        
+        /* Responsive Design */
         @media (max-width: 768px) {
             .jobs-grid {
                 grid-template-columns: 1fr;
-            }
-            
-            .header {
-                flex-direction: column;
-                gap: 15px;
-                text-align: center;
             }
             
             .filter-row {
@@ -161,125 +230,51 @@ $student_id = $_SESSION['uId'] ?? 1;
             
             .job-header {
                 flex-direction: column;
-                gap: 10px;
             }
             
             .job-actions {
                 flex-direction: column;
-                gap: 10px;
             }
         }
-        .job-card {
-            background: white;
-            border-radius: 10px;
-            padding: 20px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            transition: transform 0.2s;
-        }
-        .job-card:hover {
-            transform: translateY(-5px);
-        }
-        .job-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            margin-bottom: 15px;
-        }
-        .job-title {
-            font-size: 18px;
-            font-weight: 600;
-            color: #333;
-            margin-bottom: 5px;
-        }
-        .company-name {
-            color: #667eea;
-            font-weight: 500;
-        }
-        .job-badge {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 4px 8px;
-            border-radius: 15px;
-            font-size: 12px;
-            font-weight: 500;
-        }
-        .job-details {
-            margin-bottom: 15px;
-        }
-        .job-detail {
-            display: flex;
-            align-items: center;
-            margin-bottom: 8px;
-            color: #666;
-            font-size: 14px;
-        }
-        .job-detail i {
-            margin-right: 8px;
-            color: #667eea;
-        }
-        .job-description {
-            color: #666;
-            line-height: 1.6;
-            margin-bottom: 20px;
-        }
-        .job-actions {
-            display: flex;
-            gap: 10px;
-        }
-        .btn-sm {
-            padding: 8px 16px;
-            font-size: 14px;
-        }
-        .no-jobs {
-            text-align: center;
-            padding: 60px 20px;
-            color: #666;
-        }
-        .no-jobs h3 {
-            font-size: 24px;
-            margin-bottom: 10px;
-            color: #333;
-        }
-        .alert {
-            padding: 15px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-        }
-        .alert-danger {
-            background: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
-        }
-        .alert-success {
-            background: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
-        }
     </style>
+    <link rel="stylesheet" href="../student/style.css">
 </head>
 <body>
+<?php require('../student/header.php'); ?>
     <?php include 'links.php'; ?>
     <?php include_job_navigation('browse'); ?>
 
-    <div class="container">
-        <div class="header">
-            <h1>Job Opportunities</h1>
-            <p>Discover exciting career opportunities and apply for your dream job</p>
+    <!-- Page Header -->
+    <div class="saas-page-header">
+        <div class="saas-container">
+            <div class="saas-page-header-content">
+                <div class="saas-page-header-text">
+                    <h1 class="saas-page-header-title">Browse Jobs</h1>
+                    <p class="saas-page-header-subtitle">Discover exciting career opportunities and find your perfect match</p>
+                </div>
+            </div>
         </div>
+    </div>
+
+    <div class="saas-container">
         <!-- Search and Filter -->
-        <div class="search-filter">
+        <div class="search-filter-card">
+            <h2 class="filter-title">Filter Jobs</h2>
             <form method="GET" action="">
                 <div class="filter-row">
-                    <div class="filter-group">
-                        <label for="search" class="form-label">Search Jobs</label>
-                        <input type="text" id="search" name="search" class="form-control" 
+                    <div class="saas-form-group">
+                        <label for="search" class="saas-form-label">Search</label>
+                        <input type="text" 
+                               id="search" 
+                               name="search" 
+                               class="saas-form-input" 
                                value="<?php echo htmlspecialchars($search); ?>" 
-                               placeholder="Search by title, company, or description...">
+                               placeholder="Search by title, company...">
                     </div>
                     
-                    <div class="filter-group">
-                        <label for="category" class="form-label">Category</label>
-                        <select id="category" name="category" class="form-control">
+                    <div class="saas-form-group">
+                        <label for="category" class="saas-form-label">Category</label>
+                        <select id="category" name="category" class="saas-form-select">
                             <option value="">All Categories</option>
                             <?php foreach ($categories as $cat): ?>
                                 <option value="<?php echo htmlspecialchars($cat['category']); ?>" 
@@ -290,9 +285,9 @@ $student_id = $_SESSION['uId'] ?? 1;
                         </select>
                     </div>
                     
-                    <div class="filter-group">
-                        <label for="location" class="form-label">Location</label>
-                        <select id="location" name="location" class="form-control">
+                    <div class="saas-form-group">
+                        <label for="location" class="saas-form-label">Location</label>
+                        <select id="location" name="location" class="saas-form-select">
                             <option value="">All Locations</option>
                             <?php foreach ($locations as $loc): ?>
                                 <option value="<?php echo htmlspecialchars($loc['location']); ?>" 
@@ -303,9 +298,9 @@ $student_id = $_SESSION['uId'] ?? 1;
                         </select>
                     </div>
                     
-                    <div class="filter-group">
-                        <label for="company" class="form-label">Company</label>
-                        <select id="company" name="company" class="form-control">
+                    <div class="saas-form-group">
+                        <label for="company" class="saas-form-label">Company</label>
+                        <select id="company" name="company" class="saas-form-select">
                             <option value="">All Companies</option>
                             <?php foreach ($companies as $comp): ?>
                                 <option value="<?php echo htmlspecialchars($comp['company_name']); ?>" 
@@ -316,16 +311,16 @@ $student_id = $_SESSION['uId'] ?? 1;
                         </select>
                     </div>
                     
-                    <div class="filter-group">
-                        <label class="form-label">&nbsp;</label>
-                        <button type="submit" class="btn btn-primary" style="width: 100%;">Search Jobs</button>
+                    <div class="saas-form-group">
+                        <label class="saas-form-label">&nbsp;</label>
+                        <button type="submit" class="saas-btn saas-btn-primary" style="width: 100%;">Apply Filters</button>
                     </div>
                 </div>
             </form>
         </div>
 
         <?php if (isset($error_message)): ?>
-            <div class="alert alert-danger"><?php echo $error_message; ?></div>
+            <div class="saas-alert saas-alert-error"><?php echo $error_message; ?></div>
         <?php endif; ?>
 
         <!-- Jobs Grid -->
@@ -333,6 +328,7 @@ $student_id = $_SESSION['uId'] ?? 1;
             <div class="no-jobs">
                 <h3>No jobs found</h3>
                 <p>Try adjusting your search criteria or check back later for new opportunities.</p>
+                <a href="jobs.php" class="saas-btn saas-btn-primary">Clear Filters</a>
             </div>
         <?php else: ?>
             <div class="jobs-grid">
@@ -343,20 +339,20 @@ $student_id = $_SESSION['uId'] ?? 1;
                                 <div class="job-title"><?php echo htmlspecialchars($job['title']); ?></div>
                                 <div class="company-name"><?php echo htmlspecialchars($job['company_name']); ?></div>
                             </div>
-                            <span class="job-badge"><?php echo htmlspecialchars($job['category']); ?></span>
+                            <span class="saas-badge saas-badge-primary"><?php echo htmlspecialchars($job['category']); ?></span>
                         </div>
                         
-                        <div class="job-details">
-                            <div class="job-detail">
-                                <i>📍</i>
+                        <div class="job-meta">
+                            <div class="job-meta-item">
+                                <span class="job-meta-icon">📍</span>
                                 <span><?php echo htmlspecialchars($job['location'] ?? 'Remote'); ?></span>
                             </div>
-                            <div class="job-detail">
-                                <i>💰</i>
+                            <div class="job-meta-item">
+                                <span class="job-meta-icon">💰</span>
                                 <span><?php echo htmlspecialchars($job['salary'] ?? 'Competitive'); ?></span>
                             </div>
-                            <div class="job-detail">
-                                <i>⏰</i>
+                            <div class="job-meta-item">
+                                <span class="job-meta-icon">⏰</span>
                                 <span>Deadline: <?php echo format_date($job['deadline']); ?></span>
                             </div>
                         </div>
@@ -367,8 +363,8 @@ $student_id = $_SESSION['uId'] ?? 1;
                         </div>
                         
                         <div class="job-actions">
-                            <a href="job_apply.php?id=<?php echo $job['id']; ?>" class="btn btn-primary btn-sm">Apply Now</a>
-                            <a href="job_details.php?id=<?php echo $job['id']; ?>" class="btn btn-secondary btn-sm">View Details</a>
+                            <a href="job_apply.php?id=<?php echo $job['id']; ?>" class="saas-btn saas-btn-primary saas-btn-sm">Apply Now</a>
+                            <a href="job_details.php?id=<?php echo $job['id']; ?>" class="saas-btn saas-btn-secondary saas-btn-sm">View Details</a>
                         </div>
                     </div>
                 <?php endforeach; ?>

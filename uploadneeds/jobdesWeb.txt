@@ -1,0 +1,69 @@
+🧑‍💻 Job Title: Web Developer
+📍 Job Type: Full-time / Part-time / Internship
+🏢 Department: IT / Software Development
+📅 Experience: 0–2 Years (Freshers Welcome)
+📝 Job Description
+
+We are looking for a skilled and motivated Web Developer to design, develop, and maintain modern, responsive web applications. The ideal candidate should have a strong understanding of web technologies and be passionate about building user-friendly and efficient websites.
+
+🔧 Key Responsibilities
+
+Design, develop, and maintain responsive websites and web applications
+
+Write clean, efficient, and well-documented code
+
+Collaborate with designers and backend developers to implement features
+
+Optimize applications for performance and scalability
+
+Debug, test, and fix website issues
+
+Ensure cross-browser and cross-device compatibility
+
+Maintain website security and data protection
+
+Update and improve existing web systems
+
+🧠 Required Skills
+
+HTML, CSS, JavaScript
+
+PHP / Node.js / Python (any backend language)
+
+MySQL or other databases
+
+Basic knowledge of REST APIs
+
+Version control (Git/GitHub)
+
+Responsive design and UI/UX basics
+
+⭐ Preferred Skills (Optional)
+
+Experience with frameworks (Laravel, React, Vue, Bootstrap)
+
+Knowledge of AJAX and JSON
+
+Familiarity with MVC architecture
+
+Basic SEO knowledge
+
+🎓 Qualifications
+
+Bachelor’s degree in Computer Science, CSE, or related field
+
+Final-year students or fresh graduates are encouraged to apply
+
+💼 Benefits
+
+Friendly and collaborative work environment
+
+Learning and growth opportunities
+
+Flexible working hours
+
+Performance-based incentives
+
+📩 How to Apply
+
+Interested candidates can submit their CV and portfolio through the application form.

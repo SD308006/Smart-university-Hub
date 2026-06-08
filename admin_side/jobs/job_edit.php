@@ -6,8 +6,16 @@ if (!isset($_SESSION['adminLogin']) || $_SESSION['adminLogin'] !== true) {
     exit;
 }
 
-// Include database connection
+// Include database connection and access control
 require_once '../../db/db.php';
+require_once '../../UHab/admin/inc/essentials.php';
+adminLogin();
+
+// Only superadmin, job_manager, and employee_admin can access
+if (!isSuperAdmin() && !isJobManager() && !isEmployeeAdmin()) {
+    header('Location: ../../UHab/admin/dashboard.php');
+    exit;
+}
 
 $success_message = '';
 $error_message = '';
@@ -83,103 +91,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Job Post - Admin Portal</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #f5f7fa;
-            margin: 0;
-            padding: 0;
+            background-color: #f8f9fa;
         }
-        
-        .admin-header {
-            background: white;
-            padding: 20px 30px;
-            border-bottom: 1px solid #e9ecef;
+
+        .container {
+            max-width: 1200px;
         }
-        
-        .admin-title {
-            font-size: 2rem;
-            font-weight: 700;
-            color: #2d3748;
-            margin: 0;
-        }
-        
-        .welcome-section {
-            margin: 20px 0;
-        }
-        
-        .welcome-text {
-            color: #4a5568;
-            font-size: 1.1rem;
-        }
-        
-        .admin-name {
-            color: #3182ce;
-            font-weight: 600;
-        }
-        
-        .status-online {
-            color: #38a169;
-            font-weight: 600;
-        }
-        
-        .nav-tabs {
-            border: none;
-            margin-top: 20px;
-        }
-        
-        .nav-tabs .nav-link {
-            border: none;
-            color: #4a5568;
-            font-weight: 500;
-            padding: 12px 20px;
-            margin-right: 10px;
-            border-radius: 8px;
-            transition: all 0.3s ease;
-        }
-        
-        .nav-tabs .nav-link.active {
-            background-color: #0bc5ea;
-            color: white;
-        }
-        
-        .nav-tabs .nav-link:hover {
-            background-color: #e6fffa;
-        }
-        
-        .main-content {
-            padding: 30px;
-        }
-        
-        .page-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 30px;
-        }
-        
+
         .page-title {
-            font-size: 2rem;
-            font-weight: 700;
+            font-size: 1.75rem;
+            font-weight: 600;
             color: #2d3748;
-            margin: 0;
+            margin-bottom: 1.5rem;
         }
-        
-        .welcome-admin {
-            color: #4a5568;
-            font-size: 1.1rem;
-        }
-        
-        .job-form-container {
-            background: white;
-            border-radius: 15px;
-            padding: 40px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-            max-width: 800px;
-            margin: 0 auto;
+
+        .form-group {
+            margin-bottom: 20px;
         }
         
         .form-group {
@@ -306,62 +238,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             border: 1px solid #feb2b2;
         }
         
-        .nav-bar {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 15px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-        
-        .nav-bar a {
-            color: white;
-            text-decoration: none;
-            padding: 8px 15px;
-            border-radius: 5px;
-            transition: background-color 0.3s;
-        }
-        
-        .nav-bar a:hover {
-            background-color: rgba(255, 255, 255, 0.1);
-        }
-        
-        .back-button {
-            background-color: white;
-            color: #667eea;
-            padding: 8px 15px;
-            border-radius: 5px;
-            text-decoration: none;
-            transition: background-color 0.3s;
-        }
-        
-        .back-button:hover {
-            background-color: #f0f0f0;
-        }
-        
         /* Responsive design */
         @media (max-width: 768px) {
-            .admin-header {
-                padding: 15px 20px;
-            }
-            
-            .admin-title {
-                font-size: 1.5rem;
-            }
-            
-            .main-content {
-                padding: 20px;
-            }
-            
-            .page-header {
-                flex-direction: column;
-                gap: 15px;
-                align-items: stretch;
-            }
-            
-            .job-form-container {
-                padding: 25px;
+            .container {
+                padding: 15px;
             }
             
             .form-actions {
@@ -371,74 +251,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </style>
 </head>
 <body>
-    <div class="nav-bar">
-        <div>
-            <a href="/Final_year/admin_side/index.php" class="back-button">← Back to Admin Dashboard</a>
-        </div>
-        <div>
-            <a href="/Final_year/admin_side/jobs/jobs.php">View All Jobs</a>
-            <a href="/Final_year/admin_side/jobs/job_create.php">Create New Job</a>
-            <a href="/Final_year/admin_side/jobs/job_applications.php">Job Applications</a>
-        </div>
-    </div>
-
-    <!-- Admin Header -->
-    <div class="admin-header">
-        <h1 class="admin-title">ADMIN PORTAL</h1>
-        <div class="welcome-section">
-            <p class="welcome-text">
-                Welcome back, <span class="admin-name">Sudipta</span> • 
-                System Status: <span class="status-online">ONLINE</span>
-            </p>
-        </div>
-        
-        <!-- Navigation Tabs -->
-        <ul class="nav nav-tabs" id="adminTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-                <a class="nav-link" href="/Final_year/admin_side/jobs/dashboard.php">
-                    📊 Job Dashboard
-                </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <a class="nav-link active" href="/Final_year/admin_side/jobs/jobs.php">
-                    💼 Jobs
-                </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <a class="nav-link" href="/Final_year/admin_side/jobs/job_applications.php">
-                    👥 Applications
-                </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <a class="nav-link" href="/Final_year/admin_side/jobs/job_create.php">
-                    ➕ Create Job
-                </a>
-            </li>
-        </ul>
-    </div>
-
-    <!-- Main Content -->
+<div class="dashboard-container">
+    <?php require_once '../../UHab/admin/inc/dashboard_sidebar.php'; ?>
+    
     <div class="main-content">
-        <!-- Page Header -->
-        <div class="page-header">
-            <h2 class="page-title">Edit Job Post</h2>
-            <span class="welcome-admin">Welcome, admin</span>
+        <!-- Top Navigation Bar -->
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 15px 30px; border-radius: 10px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+            <h1 style="color: white; margin: 0; font-size: 1.75rem; font-weight: 700;">✏️ Edit Job Post</h1>
+            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                <a href="jobs.php" style="background: rgba(255,255,255,0.2); color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+                    💼 View All Jobs
+                </a>
+                <a href="job_create.php" style="background: rgba(255,255,255,0.2); color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+                    ➕ Create New Job
+                </a>
+                <a href="job_applications.php" style="background: rgba(255,255,255,0.2); color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+                    👥 Job Applications
+                </a>
+            </div>
         </div>
-
+    
+    <div class="container">
         <?php if ($success_message): ?>
-            <div class="alert alert-success">
+            <div class="alert alert-success alert-dismissible fade show">
                 <?php echo htmlspecialchars($success_message); ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         <?php endif; ?>
 
         <?php if ($error_message): ?>
-            <div class="alert alert-danger">
+            <div class="alert alert-danger alert-dismissible fade show">
                 <?php echo htmlspecialchars($error_message); ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         <?php endif; ?>
 
         <!-- Job Edit Form -->
-        <div class="job-form-container">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
             <form method="POST">
                 <div class="form-group">
                     <label for="job_title" class="form-label required">Job Title</label>
@@ -479,13 +329,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <div class="form-group">
                     <label for="job_description" class="form-label required">Job Description</label>
-                    <textarea id="job_description" name="job_description" class="form-control" 
+                    <textarea id="job_description" name="job_description" class="form-control" rows="6"
                               placeholder="Describe the job role, responsibilities, and what you're looking for..." required><?php echo htmlspecialchars($job_data['description'] ?? $_POST['job_description'] ?? ''); ?></textarea>
                 </div>
 
                 <div class="form-group">
                     <label for="requirements" class="form-label">Requirements</label>
-                    <textarea id="requirements" name="requirements" class="form-control" 
+                    <textarea id="requirements" name="requirements" class="form-control" rows="6"
                               placeholder="List the required skills, education, experience, etc...."><?php echo htmlspecialchars($job_data['requirements'] ?? $_POST['requirements'] ?? ''); ?></textarea>
                 </div>
 
@@ -495,14 +345,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                            value="<?php echo htmlspecialchars($job_data['deadline'] ?? $_POST['application_deadline'] ?? ''); ?>" required>
                 </div>
 
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-success">Update Job Post</button>
-                    <a href="/Final_year/admin_side/jobs/jobs.php" class="btn btn-primary">View All Jobs</a>
+                <div class="form-actions mt-4">
+                    <button type="submit" class="btn btn-success btn-lg">Update Job Post</button>
+                    <a href="jobs.php" class="btn btn-secondary btn-lg">Cancel</a>
                 </div>
             </form>
+            </div>
         </div>
     </div>
+    </div> <!-- Close main-content -->
+</div> <!-- Close dashboard-container -->
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Show toast notifications if there are messages
+        document.addEventListener('DOMContentLoaded', function() {
+            <?php if (isset($success_message)): ?>
+                showToast('<?php echo addslashes($success_message); ?>', 'success');
+            <?php endif; ?>
+            <?php if (isset($error_message)): ?>
+                showToast('<?php echo addslashes($error_message); ?>', 'error');
+            <?php endif; ?>
+        });
+
+        // Add toast container
+        const toastContainer = document.createElement('div');
+        toastContainer.className = 'toast-container';
+        document.body.appendChild(toastContainer);
+    </script>
 </body>
 </html>

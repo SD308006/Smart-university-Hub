@@ -1,4 +1,17 @@
 <?php
+session_start();
+if (!isset($_SESSION['adminLogin']) || $_SESSION['adminLogin'] !== true) {
+    header('Location: ../../UHab/admin/index.php');
+    exit;
+}
+require '../../UHab/admin/inc/essentials.php';
+
+// Only superadmin or poll manager can access
+if (!isSuperAdmin() && !isPollManager()) {
+    header('Location: ../../UHab/admin/dashboard.php');
+    exit;
+}
+
 $host = "localhost";
 $user = "root";
 $pass = "";
@@ -9,6 +22,8 @@ $conn = new mysqli($host, $user, $pass, $db);
 if ($conn->connect_error) {
     die("Connection failed: " . $conn->connect_error);
 }
+
+require '../../UHab/admin/inc/admin_sidebar.php';
 ?>
 
 
@@ -32,6 +47,8 @@ if ($conn->connect_error) {
     </header>
 
     <div class="container-fluid d-flex align-items-center" style="min-height: calc(100vh - 80px);">
+
+    <div class="container-fluid d-flex align-items-center" style="min-height: calc(100vh - 200px);">
         <div class="row w-100 align-items-stretch">
             
             <!-- Left Panel: Create Poll -->
@@ -302,5 +319,6 @@ if ($conn->connect_error) {
     });
     </script>
 
+    </div>
 </body>
 </html>

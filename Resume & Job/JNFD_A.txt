@@ -1,0 +1,40 @@
+Company: Innovate Tech Ltd
+Position: Junior Full-Stack Developer
+Location: Dhaka (Hybrid) – Sylhet candidates welcome to apply remotely
+Salary: BDT 40,000 – 60,000 (depending on skills & experience)
+
+We are looking for a Junior Full-Stack Developer to join our dynamic team.
+
+Key Responsibilities:
+- Develop and maintain web applications using JavaScript, React.js, Node.js and Express.js
+- Build and integrate RESTful APIs
+- Implement user authentication using JWT
+- Work with databases like MongoDB and MySQL
+- Write clean, maintainable code and follow best practices
+- Collaborate with designers, product managers and senior developers
+- Optimize applications for maximum speed and scalability
+- Participate in Agile/Scrum ceremonies and code reviews
+
+Required Skills & Experience:
+- Strong knowledge of JavaScript (ES6+)
+- Hands-on experience with React.js
+- Backend development using Node.js + Express.js
+- RESTful APIs and JWT authentication
+- Database experience – MongoDB and/or MySQL
+- Version control with Git
+- Understanding of responsive design and CSS (Tailwind CSS or similar)
+- Basic knowledge of Docker (preferred)
+- Good problem-solving skills and eagerness to learn
+
+Nice to have:
+- Exposure to AWS (EC2, S3)
+- Agile/Scrum experience
+- Previous work on full-stack personal or academic projects
+
+What we offer:
+- Flexible working hours
+- Learning & certification support
+- Friendly & supportive team environment
+- Opportunity to grow into senior roles
+
+To apply: Send your CV with subject "Junior Full-Stack Application 2025"

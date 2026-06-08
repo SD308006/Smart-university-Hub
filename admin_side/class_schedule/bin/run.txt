@@ -1,0 +1,4 @@
+http://localhost/Final_year/student_side/student/base.php
+
+
+http://localhost/Final_year/UHab/admin/index.php

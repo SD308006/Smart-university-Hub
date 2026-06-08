@@ -1,0 +1,10 @@
+<?php
+// Only start session if not already started
+if (session_status() == PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Redirect to base.php
+header('Location: base.php');
+exit;
+?> 

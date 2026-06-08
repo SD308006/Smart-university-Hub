@@ -1,7 +1,7 @@
 <?php
 session_start();
 if (!isset($_SESSION['uName']) || !isset($_SESSION['user_id'])) {
-    header('Location: index.php');
+    header('Location: student/access.php');
     exit;
 }
 require_once '../db/db.php';
@@ -40,7 +40,7 @@ if (!$student_dept) {
     </style>
 </head>
 <body style="background:#f5f7fa;">
-<?php include 'header.php'; ?>
+<?php include 'student/header.php'; ?>
 <div class="container py-4">
     <div class="mb-4 p-3 bg-white rounded shadow-sm">
         <h3 class="mb-0">My Schedules</h3>

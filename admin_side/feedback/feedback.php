@@ -1,5 +1,11 @@
 <?php
 session_start();
+if (!isset($_SESSION['adminLogin']) || $_SESSION['adminLogin'] !== true) {
+    header('Location: ../../UHab/admin/index.php');
+    exit;
+}
+require '../../UHab/admin/inc/essentials.php';
+require '../../UHab/admin/inc/admin_sidebar.php';
 $conn = new mysqli("localhost", "root", "", "university_hub");
 
 if ($conn->connect_error) {
@@ -124,9 +130,16 @@ $result = $conn->query($sql);
 </head>
 <body>
 
+  
+  </div>
 
+
+
+  <h1 class="page-title">Feedback</h1>
 
   <div class="container">
+    
+
 
     <!-- Filter Bar -->
     <div class="filter-bar" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px;">

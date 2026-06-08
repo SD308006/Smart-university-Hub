@@ -3,7 +3,7 @@ session_start();
 
 // Check if student is logged in
 if (!isset($_SESSION['login']) || $_SESSION['login'] !== true) {
-    header('Location: ../../UHab/student/base.php');
+    header('Location: ../student/base.php');
     exit;
 }
 
@@ -38,12 +38,14 @@ $approved_applications = $stats['approved'] ?? 0;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Job Dashboard</title>
-    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="saas-design-system.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        /* Modal styles */
+        /* Dashboard-specific styles using SaaS design system */
+        
+        /* World-Wide Jobs Modal */
         .modal {
             display: none;
             position: fixed;
@@ -52,269 +54,295 @@ $approved_applications = $stats['approved'] ?? 0;
             top: 0;
             width: 100%;
             height: 100%;
-            background-color: rgba(0,0,0,0.5);
-            backdrop-filter: blur(5px);
+            background-color: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(4px);
+            padding: var(--space-6);
         }
 
         .modal-content {
-            background: white;
+            background: var(--color-white);
             margin: 5% auto;
-            padding: 30px;
-            border-radius: 15px;
-            width: 80%;
+            padding: 0;
+            border-radius: var(--radius-xl);
+            width: 90%;
             max-width: 900px;
             position: relative;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            box-shadow: var(--shadow-xl);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            padding: var(--space-6);
+            border-bottom: 1px solid var(--color-gray-200);
+        }
+        
+        .modal-header h2 {
+            font-size: var(--font-size-2xl);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-gray-900);
+            margin: 0;
+        }
+        
+        .modal-body {
+            padding: var(--space-6);
         }
 
         .platform-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-            margin: 30px 0;
+            gap: var(--space-4);
         }
 
         .platform-card {
-            background: white;
-            padding: 25px;
-            border-radius: 12px;
+            background: var(--color-white);
+            padding: var(--space-6);
+            border-radius: var(--radius-lg);
             text-decoration: none;
-            color: inherit;
+            color: var(--color-gray-900);
             text-align: center;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            border: 2px solid #e2e8f0;
+            border: 1px solid var(--color-gray-200);
+            transition: all var(--transition-base);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: var(--space-3);
         }
 
         .platform-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
-            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--color-primary);
         }
 
         .platform-icon {
-            font-size: 2.5rem;
-            margin-bottom: 15px;
+            width: 56px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--font-size-3xl);
+            background: var(--color-primary-light);
+            border-radius: var(--radius-lg);
+        }
+        
+        .platform-name {
+            font-size: var(--font-size-base);
+            font-weight: var(--font-weight-medium);
+            color: var(--color-gray-700);
         }
 
         .close-modal {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            padding: 12px 25px;
-            border-radius: 25px;
-            cursor: pointer;
-            font-weight: 500;
-            display: block;
-            margin: 20px auto 0;
-            transition: transform 0.3s ease;
-        }
-
-        .close-modal:hover {
-            transform: translateY(-2px);
-        }
-
-        .dashboard-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
+            margin-top: var(--space-4);
         }
         
-        .dashboard-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 30px;
-            border-radius: 15px;
-            margin-bottom: 30px;
-            text-align: center;
-        }
-        
-        .dashboard-header h1 {
-            margin: 0;
-            font-size: 2.5rem;
-            font-weight: 700;
-        }
-        
-        .dashboard-header p {
-            margin: 10px 0 0 0;
-            font-size: 1.1rem;
-            opacity: 0.9;
-        }
-        
+        /* Feature/Action Cards - Enhanced */
         .feature-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 25px;
-            margin-bottom: 30px;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: var(--space-6);
+            margin-bottom: var(--space-8);
         }
         
         .feature-card {
-            background: white;
-            border-radius: 15px;
-            padding: 30px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            background: var(--color-white);
+            border: 1px solid var(--color-gray-200);
+            border-radius: var(--radius-xl);
+            padding: var(--space-8);
+            box-shadow: var(--shadow-base);
+            transition: all var(--transition-base);
             text-decoration: none;
             color: inherit;
-            display: block;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: var(--space-4);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gradient-primary);
+            opacity: 0;
+            transition: opacity var(--transition-base);
         }
         
         .feature-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-primary-lg);
+            border-color: var(--color-primary);
         }
         
-        .feature-icon {
-            font-size: 3rem;
-            margin-bottom: 20px;
-            display: block;
+        .feature-card:hover::before {
+            opacity: 1;
         }
         
         .feature-title {
-            font-size: 1.5rem;
-            font-weight: 600;
-            margin-bottom: 10px;
-            color: #2d3748;
+            font-size: var(--font-size-xl);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-gray-900);
+            margin: 0;
+            letter-spacing: -0.01em;
         }
         
         .feature-description {
-            color: #718096;
-            line-height: 1.6;
+            font-size: var(--font-size-sm);
+            color: var(--color-gray-600);
+            line-height: var(--line-height-relaxed);
+            margin: 0;
         }
         
-        .stats-section {
-            background: white;
-            border-radius: 15px;
-            padding: 30px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-            margin-bottom: 30px;
-        }
-        
+        /* Stats Grid */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: var(--space-6);
+            margin-bottom: var(--space-8);
         }
-        
-        .stat-card {
-            text-align: center;
-            padding: 20px;
-            border-radius: 10px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-        
-        .stat-number {
-            font-size: 2rem;
-            font-weight: 700;
-            margin-bottom: 5px;
-        }
-        
-        .stat-label {
-            font-size: 0.9rem;
-            opacity: 0.9;
-        }
-        
-        .back-button {
-            display: inline-block;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 12px 25px;
-            border-radius: 25px;
-            text-decoration: none;
-            font-weight: 500;
-            transition: transform 0.3s ease;
-            margin-bottom: 20px;
-        }
-        
-        .back-button:hover {
-            transform: translateY(-2px);
-        }
-        
 
     </style>
+    <link rel="stylesheet" href="../student/style.css">
 </head>
 <body>
-    <div class="dashboard-container">
-        <?php include_job_navigation('dashboard'); ?>
-        <div class="dashboard-header">
-            <h1 style="font-size:3rem;">🚀 Student Job Dashboard</h1>
-            <p style="font-size:1.3rem;">Track your job journey, applications, and opportunities in one place!</p>
-        </div>
-        <div class="stats-section" style="margin-bottom:40px;">
-            <div class="stats-grid">
-                <div class="stat-card" style="background:linear-gradient(135deg,#38a169 0%,#43e97b 100%);">
-                    <div class="stat-number" style="font-size:2.5rem;">👔 <?php echo $available_jobs; ?></div>
-                    <div class="stat-label">Total Jobs</div>
-                </div>
-                <div class="stat-card" style="background:linear-gradient(135deg,#3182ce 0%,#6b8dd6 100%);">
-                    <div class="stat-number" style="font-size:2.5rem;">📄 <?php echo $total_applications; ?></div>
-                    <div class="stat-label">Total Applications</div>
-                </div>
-                <div class="stat-card" style="background:linear-gradient(135deg,#d69e2e 0%,#f6e05e 100%);">
-                    <div class="stat-number" style="font-size:2.5rem;">⏳ <?php echo $pending_applications; ?></div>
-                    <div class="stat-label">Pending</div>
-                </div>
-                <div class="stat-card" style="background:linear-gradient(135deg,#805ad5 0%,#b794f4 100%);">
-                    <div class="stat-number" style="font-size:2.5rem;">✅ <?php echo $approved_applications; ?></div>
-                    <div class="stat-label">Approved</div>
+<?php require('../student/header.php'); ?>
+    <?php include_job_navigation('dashboard'); ?>
+    
+    <!-- Page Header -->
+    <div class="saas-page-header">
+        <div class="saas-container">
+            <div class="saas-page-header-content">
+                <div class="saas-page-header-text" style="text-align: center;">
+                    <h1 class="saas-h1" style="font-size: 3rem; margin-bottom: var(--space-3);">Student Job Dashboard</h1>
+                    <p class="saas-page-header-subtitle">Track your applications, discover opportunities, and manage your career journey</p>
                 </div>
             </div>
-        </div>
-        <div class="feature-grid" style="margin-bottom:0;">
-            <a href="jobs.php" class="feature-card" style="border:2px solid #38a169;">
-                <span class="feature-icon">🔍</span>
-                <div class="feature-title">Browse Jobs</div>
-                <div class="feature-description">Explore all available jobs and find your match.</div>
-            </a>
-            <a href="jobs.php" class="feature-card" style="border:2px solid #3182ce;">
-                <span class="feature-icon">📝</span>
-                <div class="feature-title">Apply for Jobs</div>
-                <div class="feature-description">Submit new job applications easily.</div>
-            </a>
-            <a href="job_history.php" class="feature-card notification-badge" style="border:2px solid #805ad5;">
-                <span class="feature-icon">📋</span>
-                <div class="feature-title">Application History</div>
-                <div class="feature-description">See all your job applications and their status.</div>
-            </a>
-            <a href="#" class="feature-card" onclick="showWorldWideJobs()" style="border:2px solid #d69e2e;">
-                <span class="feature-icon">🌍</span>
-                <div class="feature-title">World-Wide Job Panel</div>
-                <div class="feature-description">Access global job platforms for more opportunities.</div>
-            </a>
         </div>
     </div>
     
+    <div class="saas-container">
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="saas-stat-card">
+                <div class="saas-stat-icon saas-icon-badge-success">💼</div>
+                <div class="saas-stat-label">Available Jobs</div>
+                <div class="saas-stat-value"><?php echo $available_jobs; ?></div>
+                <div class="saas-stat-trend positive">
+                    <span>↑</span>
+                    <span>Active positions</span>
+                </div>
+            </div>
+            
+            <div class="saas-stat-card">
+                <div class="saas-stat-icon saas-icon-badge-info">📊</div>
+                <div class="saas-stat-label">Total Applications</div>
+                <div class="saas-stat-value"><?php echo $total_applications; ?></div>
+                <div class="saas-stat-trend">
+                    <span>📄</span>
+                    <span>Submitted</span>
+                </div>
+            </div>
+            
+            <div class="saas-stat-card">
+                <div class="saas-stat-icon saas-icon-badge-warning">⏳</div>
+                <div class="saas-stat-label">Pending Review</div>
+                <div class="saas-stat-value"><?php echo $pending_applications; ?></div>
+                <div class="saas-stat-trend">
+                    <span>⏱️</span>
+                    <span>Under review</span>
+                </div>
+            </div>
+            
+            <div class="saas-stat-card">
+                <div class="saas-stat-icon saas-icon-badge-purple">✨</div>
+                <div class="saas-stat-label">Approved</div>
+                <div class="saas-stat-value"><?php echo $approved_applications; ?></div>
+                <div class="saas-stat-trend positive">
+                    <span>✓</span>
+                    <span>Success rate</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="feature-grid">
+            <a href="jobs.php" class="feature-card">
+                <div class="feature-icon saas-icon-badge-success saas-icon-badge-lg">🔍</div>
+                <div>
+                    <h3 class="feature-title">Browse Jobs</h3>
+                    <p class="feature-description">Explore all available jobs and find your perfect match</p>
+                </div>
+            </a>
+            
+            <a href="jobs.php" class="feature-card">
+                <div class="feature-icon saas-icon-badge-info saas-icon-badge-lg">📝</div>
+                <div>
+                    <h3 class="feature-title">Apply for Jobs</h3>
+                    <p class="feature-description">Submit new job applications quickly and easily</p>
+                </div>
+            </a>
+            
+            <a href="job_history.php" class="feature-card">
+                <div class="feature-icon saas-icon-badge-purple saas-icon-badge-lg">📋</div>
+                <div>
+                    <h3 class="feature-title">My Applications</h3>
+                    <p class="feature-description">Track status and updates on all your applications</p>
+                </div>
+            </a>
+            
+            <a href="#" class="feature-card" onclick="showWorldWideJobs(); return false;">
+                <div class="feature-icon saas-icon-badge-warning saas-icon-badge-lg">🌍</div>
+                <div>
+                    <h3 class="feature-title">Global Job Platforms</h3>
+                    <p class="feature-description">Access worldwide opportunities on popular platforms</p>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    
+    <!-- World-Wide Job Platforms Modal -->
     <div id="worldWideJobsModal" class="modal" style="display: none;">
         <div class="modal-content">
-            <h2>🌍 World-Wide Job Platforms</h2>
-            <div class="platform-grid">
-                <a href="https://www.linkedin.com/jobs/" target="_blank" class="platform-card">
-                    <div class="platform-icon">💼</div>
-                    <div>LinkedIn Jobs</div>
-                </a>
-                <a href="https://www.fiverr.com/" target="_blank" class="platform-card">
-                    <div class="platform-icon">🎨</div>
-                    <div>Fiverr</div>
-                </a>
-                <a href="https://remotive.com/" target="_blank" class="platform-card">
-                    <div class="platform-icon">🏠</div>
-                    <div>Remotive</div>
-                </a>
-                <a href="https://www.upwork.com/" target="_blank" class="platform-card">
-                    <div class="platform-icon">💻</div>
-                    <div>Upwork</div>
-                </a>
-                <a href="https://www.freelancer.com/" target="_blank" class="platform-card">
-                    <div class="platform-icon">⚡</div>
-                    <div>Freelancer</div>
-                </a>
-                <a href="https://www.glassdoor.com/" target="_blank" class="platform-card">
-                    <div class="platform-icon">🔍</div>
-                    <div>Glassdoor</div>
-                </a>
+            <div class="modal-header">
+                <h2>Global Job Platforms</h2>
             </div>
-            <button onclick="closeWorldWideJobs()" class="close-modal">Close</button>
+            <div class="modal-body">
+                <div class="platform-grid">
+                    <a href="https://www.linkedin.com/jobs/" target="_blank" class="platform-card">
+                        <div class="platform-icon">💼</div>
+                        <span class="platform-name">LinkedIn Jobs</span>
+                    </a>
+                    <a href="https://www.fiverr.com/" target="_blank" class="platform-card">
+                        <div class="platform-icon">🎨</div>
+                        <span class="platform-name">Fiverr</span>
+                    </a>
+                    <a href="https://remotive.com/" target="_blank" class="platform-card">
+                        <div class="platform-icon">🏠</div>
+                        <span class="platform-name">Remotive</span>
+                    </a>
+                    <a href="https://www.upwork.com/" target="_blank" class="platform-card">
+                        <div class="platform-icon">💻</div>
+                        <span class="platform-name">Upwork</span>
+                    </a>
+                    <a href="https://www.freelancer.com/" target="_blank" class="platform-card">
+                        <div class="platform-icon">⚡</div>
+                        <span class="platform-name">Freelancer</span>
+                    </a>
+                    <a href="https://www.glassdoor.com/" target="_blank" class="platform-card">
+                        <div class="platform-icon">🔍</div>
+                        <span class="platform-name">Glassdoor</span>
+                    </a>
+                </div>
+                <div style="text-align: center;">
+                    <button onclick="closeWorldWideJobs()" class="saas-btn saas-btn-secondary close-modal">Close</button>
+                </div>
+            </div>
         </div>
     </div>
 

@@ -1,0 +1,38 @@
+Company: EduTech Solutions Ltd.
+Position: Junior Web Developer
+Location: Sylhet, Bangladesh (Office-based / Hybrid possible)
+Salary: Negotiable based on skills and experience
+
+We are looking for a motivated Junior Web Developer to join our team in Sylhet and work on educational web platforms and AI-assisted systems.
+
+Key Responsibilities:
+- Develop and maintain full-stack web applications using PHP, Python (Flask), JavaScript, and MySQL/MongoDB
+- Build responsive user interfaces with HTML5, CSS3, Bootstrap, Tailwind CSS, and ReactJS
+- Implement secure authentication, role-based access, session handling, and CRUD operations
+- Design database schemas, relational database design, and MVC architecture
+- Create REST API endpoints and integrate frontend with backend
+- Work on university management systems, job & application management, class schedule management, and student dashboards
+- Develop or integrate AI-assisted features like chatbots using Flask and structured datasets
+- Collaborate on projects involving resume screening, job matching, and dynamic skill extraction
+- Ensure responsive design, clean code, and deployment on platforms like Heroku / Netlify
+
+Required Skills & Experience:
+- Strong knowledge of HTML5, CSS3, JavaScript, Bootstrap, ReactJS, Tailwind CSS
+- Backend experience with PHP, Python (Flask), Java (OOP), Node.js (Express)
+- Database: MySQL, MongoDB
+- Tools: Git, GitHub, VS Code, XAMPP, Postman, Figma (UI/UX design)
+- Core concepts: CRUD Operations, MVC Architecture, REST API, Authentication, Database Design, Responsive Design, Component-based Architecture
+- Experience building educational or management web applications (university hub, job management, class schedule, student assistance)
+- Hands-on projects using Flask for AI features or Python for NLP-based systems (e.g., resume-job matching with TF-IDF, cosine similarity)
+- Good understanding of OOP principles, exception handling, and modular design
+
+Preferred (but not mandatory):
+- Previous academic or personal projects in university management or AI chatbot integration
+- Deployment experience on Heroku, Netlify, or similar platforms
+
+What we offer:
+- Opportunity to work on real educational platforms in Sylhet
+- Learning environment with focus on full-stack and AI-assisted development
+- Flexible hours for students
+
+To apply: Send your CV with subject "Junior Web Developer – Sylhet 2026"

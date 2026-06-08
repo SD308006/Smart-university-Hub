@@ -8,7 +8,7 @@
 </head>
 <body>
   
-  <?php include 'access.php'; ?>
+  <?php include '../student/access.php'; ?>
 
 
 

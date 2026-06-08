@@ -3,7 +3,7 @@ session_start();
 
 // Check if student is logged in
 if (!(isset($_SESSION['login']) && $_SESSION['login'] == true)) {
-    header('Location: ../UHab/student/base.php');
+    header('Location: ../student/base.php');
     exit;
 }
 
@@ -40,237 +40,223 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Job Details - UniVerse</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="saas-design-system.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        .container {
+        /* Job Details Page Styles - SaaS Design */
+        .job-details-container {
             max-width: 900px;
             margin: 0 auto;
-            padding: 20px;
         }
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 30px;
-            border-radius: 10px;
-            color: white;
-            margin-bottom: 30px;
+        
+        .job-details-card {
+            background: var(--color-white);
+            border: 1px solid var(--color-gray-200);
+            border-radius: var(--radius-xl);
+            padding: var(--space-8);
+            box-shadow: var(--shadow-base);
+            margin-bottom: var(--space-8);
+            position: relative;
         }
-        .job-card {
-            background: white;
-            border-radius: 15px;
-            padding: 30px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-            margin-bottom: 30px;
+        
+        .job-details-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gradient-primary);
+            border-radius: var(--radius-xl) var(--radius-xl) 0 0;
         }
+        
+        .job-details-header {
+            margin-bottom: var(--space-6);
+        }
+        
         .job-title {
-            font-size: 2rem;
-            font-weight: 700;
-            color: #2d3748;
-            margin-bottom: 10px;
+            font-size: var(--font-size-3xl);
+            font-weight: var(--font-weight-bold);
+            color: var(--color-gray-900);
+            margin-bottom: var(--space-2);
+            letter-spacing: -0.02em;
         }
+        
         .company-name {
-            color: #667eea;
-            font-weight: 600;
-            font-size: 1.2rem;
-            margin-bottom: 20px;
+            color: var(--color-primary);
+            font-weight: var(--font-weight-semibold);
+            font-size: var(--font-size-lg);
+            margin-bottom: var(--space-4);
         }
-        .job-badge {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 8px 16px;
-            border-radius: 20px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            display: inline-block;
-            margin-bottom: 20px;
-        }
-        .job-details {
+        
+        .job-meta-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-4);
+            margin-bottom: var(--space-6);
         }
-        .job-detail {
+        
+        .job-meta-item {
             display: flex;
-            align-items: center;
-            padding: 15px;
-            background: #f8fafc;
-            border-radius: 10px;
-            border-left: 4px solid #667eea;
+            align-items: flex-start;
+            padding: var(--space-4);
+            background: var(--color-gray-50);
+            border-radius: var(--radius-md);
+            border-left: 3px solid var(--color-primary);
         }
-        .job-detail-icon {
-            font-size: 1.5rem;
-            margin-right: 15px;
-            color: #667eea;
+        
+        .job-meta-icon {
+            font-size: var(--font-size-xl);
+            margin-right: var(--space-3);
         }
-        .job-detail-content h4 {
-            margin: 0 0 5px 0;
-            color: #2d3748;
-            font-weight: 600;
+        
+        .job-meta-content h4 {
+            margin: 0 0 var(--space-1) 0;
+            color: var(--color-gray-900);
+            font-weight: var(--font-weight-semibold);
+            font-size: var(--font-size-sm);
         }
-        .job-detail-content p {
+        
+        .job-meta-content p {
             margin: 0;
-            color: #718096;
-            font-size: 0.9rem;
+            color: var(--color-gray-600);
+            font-size: var(--font-size-sm);
         }
-        .job-description {
-            margin-bottom: 30px;
+        
+        .job-section {
+            margin-bottom: var(--space-6);
         }
-        .job-description h3 {
-            color: #2d3748;
-            margin-bottom: 15px;
-            font-size: 1.3rem;
+        
+        .job-section h3 {
+            color: var(--color-gray-900);
+            margin-bottom: var(--space-3);
+            font-size: var(--font-size-xl);
+            font-weight: var(--font-weight-semibold);
         }
-        .job-description p {
-            color: #4a5568;
-            line-height: 1.8;
-            font-size: 1rem;
+        
+        .job-section-content {
+            color: var(--color-gray-700);
+            line-height: var(--line-height-relaxed);
+            font-size: var(--font-size-base);
         }
-        .job-requirements {
-            margin-bottom: 30px;
-        }
-        .job-requirements h3 {
-            color: #2d3748;
-            margin-bottom: 15px;
-            font-size: 1.3rem;
-        }
-        .job-requirements p {
-            color: #4a5568;
-            line-height: 1.8;
-            font-size: 1rem;
-        }
+        
         .action-buttons {
             display: flex;
-            gap: 15px;
-            margin-top: 30px;
+            gap: var(--space-3);
+            margin-top: var(--space-8);
         }
-        .btn {
-            padding: 12px 24px;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            text-decoration: none;
-            display: inline-block;
-            text-align: center;
-            font-size: 1rem;
-            transition: all 0.3s ease;
-        }
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-        }
-        .btn-secondary {
-            background: #6c757d;
-            color: white;
-        }
-        .btn-secondary:hover {
-            background: #5a6268;
-        }
-        .deadline-warning {
-            background: #fff3cd;
-            color: #856404;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            border-left: 4px solid #ffc107;
-        }
+        
         @media (max-width: 768px) {
-            .job-details {
+            .job-meta-grid {
                 grid-template-columns: 1fr;
             }
+            
             .action-buttons {
                 flex-direction: column;
             }
+            
             .job-title {
-                font-size: 1.5rem;
+                font-size: var(--font-size-2xl);
             }
         }
     </style>
+    <link rel="stylesheet" href="../student/style.css">
 </head>
 <body>
-    <div class="container">
-        <?php 
-        require_once 'links.php';
-        include_job_navigation(''); 
-        ?>
-        
-        <!-- Header -->
-        <div class="header">
-            <h1>Job Details</h1>
-            <p>Detailed information about this position</p>
+<?php require('../student/header.php'); ?>
+    <?php
+    require_once 'links.php';
+    include_job_navigation('');
+    ?>
+    
+    <!-- Page Header -->
+    <div class="saas-page-header">
+        <div class="saas-container">
+            <div class="saas-page-header-content">
+                <div class="saas-page-header-text">
+                    <h1 class="saas-page-header-title">Job Details</h1>
+                    <p class="saas-page-header-subtitle">Review all information about this opportunity</p>
+                </div>
+            </div>
         </div>
+    </div>
 
-        <!-- Job Card -->
-        <div class="job-card">
-            <div class="job-title"><?php echo htmlspecialchars($job['title']); ?></div>
-            <div class="company-name"><?php echo htmlspecialchars($job['company_name']); ?></div>
-            <span class="job-badge"><?php echo htmlspecialchars($job['category']); ?></span>
-            
-            <div class="job-details">
-                <div class="job-detail">
-                    <span class="job-detail-icon">📍</span>
-                    <div class="job-detail-content">
-                        <h4>Location</h4>
-                        <p><?php echo htmlspecialchars($job['location'] ?? 'Remote'); ?></p>
+    <div class="saas-container">
+        <div class="job-details-container">
+
+            <!-- Job Card -->
+            <div class="job-details-card">
+                <div class="job-details-header">
+                    <div class="job-title"><?php echo htmlspecialchars($job['title']); ?></div>
+                    <div class="company-name"><?php echo htmlspecialchars($job['company_name']); ?></div>
+                    <span class="saas-badge saas-badge-primary"><?php echo htmlspecialchars($job['category']); ?></span>
+                </div>
+                
+                <?php 
+                $days_until_deadline = (strtotime($job['deadline']) - time()) / (60 * 60 * 24);
+                if ($days_until_deadline <= 7): 
+                ?>
+                <div class="saas-alert saas-alert-warning">
+                    <strong>⚠️ Deadline Approaching!</strong> This position closes in <?php echo round($days_until_deadline); ?> days.
+                </div>
+                <?php endif; ?>
+                
+                <div class="job-meta-grid">
+                    <div class="job-meta-item">
+                        <span class="job-meta-icon">📍</span>
+                        <div class="job-meta-content">
+                            <h4>Location</h4>
+                            <p><?php echo htmlspecialchars($job['location'] ?? 'Remote'); ?></p>
+                        </div>
+                    </div>
+                    
+                    <div class="job-meta-item">
+                        <span class="job-meta-icon">💰</span>
+                        <div class="job-meta-content">
+                            <h4>Salary</h4>
+                            <p><?php echo htmlspecialchars($job['salary'] ?? 'Competitive'); ?></p>
+                        </div>
+                    </div>
+                    
+                    <div class="job-meta-item">
+                        <span class="job-meta-icon">⏰</span>
+                        <div class="job-meta-content">
+                            <h4>Deadline</h4>
+                            <p><?php echo format_date($job['deadline']); ?></p>
+                        </div>
+                    </div>
+                    
+                    <div class="job-meta-item">
+                        <span class="job-meta-icon">📅</span>
+                        <div class="job-meta-content">
+                            <h4>Posted On</h4>
+                            <p><?php echo format_date($job['created_at']); ?></p>
+                        </div>
                     </div>
                 </div>
                 
-                <div class="job-detail">
-                    <span class="job-detail-icon">💰</span>
-                    <div class="job-detail-content">
-                        <h4>Salary</h4>
-                        <p><?php echo htmlspecialchars($job['salary'] ?? 'Competitive'); ?></p>
+                <div class="job-section">
+                    <h3>Job Description</h3>
+                    <div class="job-section-content">
+                        <?php echo nl2br(htmlspecialchars($job['description'])); ?>
                     </div>
                 </div>
                 
-                <div class="job-detail">
-                    <span class="job-detail-icon">⏰</span>
-                    <div class="job-detail-content">
-                        <h4>Application Deadline</h4>
-                        <p><?php echo format_date($job['deadline']); ?></p>
+                <?php if (!empty($job['requirements'])): ?>
+                <div class="job-section">
+                    <h3>Requirements</h3>
+                    <div class="job-section-content">
+                        <?php echo nl2br(htmlspecialchars($job['requirements'])); ?>
                     </div>
                 </div>
+                <?php endif; ?>
                 
-                <div class="job-detail">
-                    <span class="job-detail-icon">📅</span>
-                    <div class="job-detail-content">
-                        <h4>Posted On</h4>
-                        <p><?php echo format_date($job['created_at']); ?></p>
-                    </div>
+                <div class="action-buttons">
+                    <a href="job_apply.php?id=<?php echo $job['id']; ?>" class="saas-btn saas-btn-primary saas-btn-lg">Apply Now</a>
+                    <a href="jobs.php" class="saas-btn saas-btn-secondary saas-btn-lg">Back to Jobs</a>
                 </div>
-            </div>
-            
-            <div class="job-description">
-                <h3>Job Description</h3>
-                <p><?php echo nl2br(htmlspecialchars($job['description'])); ?></p>
-            </div>
-            
-            <?php if (!empty($job['requirements'])): ?>
-            <div class="job-requirements">
-                <h3>Requirements</h3>
-                <p><?php echo nl2br(htmlspecialchars($job['requirements'])); ?></p>
-            </div>
-            <?php endif; ?>
-            
-            <?php 
-            $days_until_deadline = (strtotime($job['deadline']) - time()) / (60 * 60 * 24);
-            if ($days_until_deadline <= 7): 
-            ?>
-            <div class="deadline-warning">
-                <strong>⚠️ Deadline Approaching!</strong> This position closes in <?php echo round($days_until_deadline); ?> days.
-            </div>
-            <?php endif; ?>
-            
-            <div class="action-buttons">
-                <a href="job_apply.php?id=<?php echo $job['id']; ?>" class="btn btn-primary">Apply Now</a>
-                <a href="jobs.php" class="btn btn-secondary">Back to Jobs</a>
             </div>
         </div>
     </div>

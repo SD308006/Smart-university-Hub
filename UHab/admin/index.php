@@ -1,6 +1,7 @@
 <?php
 require('inc/essentials.php');
 require('inc/db_config.php');
+
 session_start();
 if ((isset($_SESSION['adminLogin']) && $_SESSION['adminLogin'] == true)) {
     redirect('dashboard.php');
@@ -113,15 +114,35 @@ if ((isset($_SESSION['adminLogin']) && $_SESSION['adminLogin'] == true)) {
     if (isset($_POST['login'])) {
         $frm_data = filteration($_POST);
 
-        $query = "SELECT * FROM `admin_log` WHERE `admin_name`=? AND `admin_pass`=?";
-        $values = [$frm_data['admin_name'], $frm_data['admin_pass']];
+        $query = "SELECT * FROM `admin_log` WHERE `admin_name`=?";
+        $values = [$frm_data['admin_name']];
 
-        $res = select($query, $values, "ss");
+        $res = select($query, $values, "s");
         if ($res->num_rows == 1) {
             $row = mysqli_fetch_assoc($res);
-            $_SESSION['adminLogin'] = true;
-            $_SESSION['adminId'] = $row['sr_no'];
-            redirect('dashboard.php');
+
+            // Check password - handle both hashed and plain text for backward compatibility
+            $password_valid = false;
+            if (password_verify($frm_data['admin_pass'], $row['admin_pass'])) {
+                $password_valid = true;
+            } elseif ($frm_data['admin_pass'] === $row['admin_pass']) {
+                $password_valid = true;
+                // If password is plain text, hash it for future logins
+                $hashed_pass = password_hash($frm_data['admin_pass'], PASSWORD_DEFAULT);
+                $update_query = "UPDATE admin_log SET admin_pass = ? WHERE sr_no = ?";
+                update($update_query, [$hashed_pass, $row['sr_no']], "si");
+            }
+
+            if ($password_valid) {
+                session_start();
+                $_SESSION['adminLogin'] = true;
+                $_SESSION['adminId'] = $row['sr_no'];
+                $_SESSION['adminRole'] = $row['role'] ?? 'employee_admin';
+                $_SESSION['adminCompany'] = $row['company_name'] ?? '';
+                redirect('dashboard.php');
+            } else {
+                alert('error', 'Login failed - Invalid Credentials!');
+            }
         } else {
             alert('error', 'Login failed - Invalid Credentials!');
         }

@@ -1,0 +1,15 @@
+Position: Junior Full Stack Developer
+
+Required Skills:
+JavaScript ES6, React.js, Node.js, Express.js, RESTful APIs, JWT Authentication, MongoDB, MySQL, Git, Docker, AWS, Tailwind CSS, Responsive Design, Agile Scrum
+
+Responsibilities:
+Develop web applications using React.js Node.js Express.js
+Build RESTful APIs and implement JWT Authentication
+Work with MongoDB and MySQL databases
+Optimize applications for maximum speed and scalability
+Collaborate in Agile Scrum environment
+Use Git for version control
+Create responsive design with Tailwind CSS
+
+Preferred: Clean Code practices, basic AWS EC2 S3, Docker

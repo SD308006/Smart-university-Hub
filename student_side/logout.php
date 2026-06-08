@@ -1,10 +1,11 @@
 <?php
-session_start();
-unset($_SESSION['login']);
-unset($_SESSION['uId']);
-unset($_SESSION['uName']);
-unset($_SESSION['uPhone']);
-session_destroy();
-header('Location: ../UHab/student/index.php');
-exit;
-?> 
+
+    require('../UHab/admin/inc/essentials.php');
+     if (session_status() == PHP_SESSION_NONE) {
+        session_start();
+    }
+  
+    session_destroy();
+    redirect('student/base.php');
+
+?>

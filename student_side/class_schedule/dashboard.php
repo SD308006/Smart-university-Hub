@@ -27,7 +27,7 @@ class ScheduleDashboardController {
      */
     private function validateSession() {
         if (!isset($_SESSION['login']) || $_SESSION['login'] !== true) {
-            header('Location: ../../UHab/student/base.php');
+            header('Location: ../student/base.php');
             exit;
         }
     }
@@ -85,6 +85,9 @@ class ScheduleDashboardController {
     }
 }
 
+// Check for due reminders and create notifications
+require_once('check_reminders.php');
+
 // Initialize controller and get data
 try {
     $dashboard = new ScheduleDashboardController($pdo);
@@ -121,6 +124,8 @@ $csrf_token = $_SESSION['csrf_token'];
     <title>Student Class Schedule Dashboard</title>
 
     <!-- External CSS -->
+    <link rel="stylesheet" href="../student/style.css">
+    <link rel="stylesheet" href="../css/command.css">
     <link rel="stylesheet" href="style.css">
 
     <!-- Fonts -->
@@ -135,6 +140,9 @@ $csrf_token = $_SESSION['csrf_token'];
             max-width: 1200px;
             margin: 0 auto;
             padding: 20px;
+            overflow-x: hidden;
+            width: 100%;
+            box-sizing: border-box;
         }
 
         .dashboard-header {
@@ -164,6 +172,8 @@ $csrf_token = $_SESSION['csrf_token'];
             grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
             gap: 25px;
             margin-bottom: 30px;
+            overflow-x: hidden;
+            width: 100%;
         }
 
         .feature-card {
@@ -207,12 +217,17 @@ $csrf_token = $_SESSION['csrf_token'];
             padding: 30px;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
             margin-bottom: 30px;
+            overflow-x: hidden;
+            width: 100%;
+            box-sizing: border-box;
         }
 
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 20px;
+            overflow-x: hidden;
+            width: 100%;
         }
 
         .stat-card {
@@ -314,26 +329,6 @@ $csrf_token = $_SESSION['csrf_token'];
             font-size: 0.95rem;
         }
 
-        .notification-footer {
-            margin-top: 15px;
-            text-align: right;
-        }
-
-        .notification-footer button {
-            background: #3182ce;
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: 500;
-            transition: background 0.2s ease;
-        }
-
-        .notification-footer button:hover {
-            background: #2c5282;
-        }
-
         /* Loading states */
         .loading {
             opacity: 0.6;
@@ -367,6 +362,7 @@ $csrf_token = $_SESSION['csrf_token'];
     </style>
 </head>
 <body>
+<?php require('../student/header.php'); ?>
     <div class="dashboard-container">
         <?php include_student_schedule_navigation('dashboard'); ?>
 
@@ -477,6 +473,11 @@ $csrf_token = $_SESSION['csrf_token'];
             const courseName = escapeHtml(notification.course_name || 'N/A');
             const department = escapeHtml(notification.department || 'N/A');
             const message = escapeHtml(notification.message || '');
+            const semester = escapeHtml(notification.semester || 'N/A');
+            const room = escapeHtml(notification.room || 'N/A');
+            const scheduleDate = notification.schedule_date ? new Date(notification.schedule_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : 'N/A';
+            const startTime = notification.start_time ? new Date('1970-01-01T' + notification.start_time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }) : 'N/A';
+            const endTime = notification.end_time ? new Date('1970-01-01T' + notification.end_time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }) : 'N/A';
 
             const popup = document.createElement('div');
             popup.className = 'notification-popup';
@@ -489,11 +490,12 @@ $csrf_token = $_SESSION['csrf_token'];
                     <div class="notification-body">
                         <p><strong>Class:</strong> ${courseName}</p>
                         <p><strong>Department:</strong> ${department}</p>
+                        <p><strong>Semester:</strong> ${semester}</p>
+                        <p><strong>Date:</strong> ${scheduleDate}</p>
+                        <p><strong>Time:</strong> ${startTime} - ${endTime}</p>
+                        <p><strong>Room:</strong> ${room}</p>
                         <p><strong>Status:</strong> ${escapeHtml(statusText)}</p>
                         <p>${message}</p>
-                    </div>
-                    <div class="notification-footer">
-                        <button onclick="markNotificationRead(${notification.id || 0})">Mark as Read</button>
                     </div>
                 </div>
             `;
@@ -508,46 +510,6 @@ $csrf_token = $_SESSION['csrf_token'];
             }, 10000);
         }
 
-        /**
-         * Mark notification as read with error handling
-         */
-        function markNotificationRead(notificationId) {
-            if (!notificationId || notificationId <= 0) {
-                console.error('Invalid notification ID');
-                return;
-            }
-
-            fetch('mark_notification_read.php', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-Token': csrfToken
-                },
-                body: JSON.stringify({
-                    notification_id: notificationId,
-                    csrf_token: csrfToken
-                })
-            })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Network response was not ok');
-                }
-                return response.json();
-            })
-            .then(result => {
-                if (result && result.success) {
-                    const popup = document.querySelector('.notification-popup');
-                    if (popup) {
-                        popup.remove();
-                    }
-                } else {
-                    console.error('Failed to mark notification as read');
-                }
-            })
-            .catch(error => {
-                console.error('Error marking notification as read:', error);
-            });
-        }
 
         /**
          * Escape HTML to prevent XSS attacks
@@ -562,11 +524,8 @@ $csrf_token = $_SESSION['csrf_token'];
          * Initialize dashboard when DOM is ready
          */
         document.addEventListener('DOMContentLoaded', function() {
-            // Initial check
-            checkNotifications();
-
-            // Set up periodic checks (every 30 seconds)
-            setInterval(checkNotifications, 30000);
+            // Notification popup disabled - users can check notifications via the Notifications tab
+            // Removed automatic popup display to avoid interrupting user workflow
 
             // Add loading states for better UX
             const featureCards = document.querySelectorAll('.feature-card');
@@ -575,19 +534,6 @@ $csrf_token = $_SESSION['csrf_token'];
                     this.classList.add('loading');
                 });
             });
-        });
-
-        // Handle page visibility changes to optimize polling
-        document.addEventListener('visibilitychange', function() {
-            if (document.hidden) {
-                // Pause polling when page is not visible
-                if (window.notificationInterval) {
-                    clearInterval(window.notificationInterval);
-                }
-            } else {
-                // Resume polling when page becomes visible
-                window.notificationInterval = setInterval(checkNotifications, 30000);
-            }
         });
     </script>
 </body>

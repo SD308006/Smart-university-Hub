@@ -1,3 +1,9 @@
+<?php
+session_start();
+require_once('../UHab/admin/inc/essentials.php');
+adminLogin();
+requireSuperAdmin(); // Only superadmin can access settings
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

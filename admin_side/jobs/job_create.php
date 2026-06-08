@@ -5,63 +5,19 @@ if (!isset($_SESSION['adminLogin']) || $_SESSION['adminLogin'] !== true) {
     exit;
 }
 
-// Include database connection
+// Include database connection and access control
 require_once '../../db/db.php';
+require_once '../../UHab/admin/inc/essentials.php';
+adminLogin();
 
-// Add CSS for navigation
-echo '
-<style>
-    .nav-bar {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        padding: 15px 30px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 20px;
-    }
+// Only superadmin, job_manager, and employee_admin can access
+if (!isSuperAdmin() && !isJobManager() && !isEmployeeAdmin()) {
+    header('Location: ../../UHab/admin/dashboard.php');
+    exit;
+}
 
-    .nav-bar a {
-        color: white;
-        text-decoration: none;
-        padding: 8px 15px;
-        border-radius: 5px;
-        transition: background-color 0.3s;
-    }
-
-    .nav-bar a:hover {
-        background-color: rgba(255, 255, 255, 0.1);
-    }
-
-    .back-button {
-        display: inline-block;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        padding: 12px 25px;
-        border-radius: 25px;
-        text-decoration: none;
-        font-weight: 500;
-        transition: transform 0.3s ease;
-        margin-bottom: 20px;
-    }
-
-    .back-button:hover {
-        transform: translateY(-2px);
-    }
-</style>
-<div class="nav-bar">
-    <div>
-        <a href="../index.php" class="back-button">← Back to Admin Dashboard</a>
-    </div>
-    <div>
-        <a href="jobs.php">View All Jobs</a>
-        <a href="job_create.php">Create New Job</a>
-        <a href="job_applications.php">Job Applications</a>
-    </div>
-</div>
-';
-
-$success_message = '';
-$error_message = '';
+$success_message = null;
+$error_message = null;
 
 // Handle job creation
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -73,12 +29,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $description = trim($_POST['job_description']);
     $requirements = trim($_POST['requirements']);
     $deadline = trim($_POST['application_deadline']);
-    
+
+
+    // For employee admins, use their assigned company
+    if (!isSuperAdmin()) {
+        $company_name = getAdminCompany();
+    }
+
     // Validation
     if (empty($title) || empty($company_name) || empty($category) || empty($description) || empty($deadline)) {
         $error_message = "Please fill in all required fields.";
     } else {
         try {
+            // Ensure table exists with company_logo column
+            $pdo->exec("CREATE TABLE IF NOT EXISTS jobs (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                title VARCHAR(255) NOT NULL,
+                company_name VARCHAR(255) NOT NULL,
+                description TEXT NOT NULL,
+                deadline DATE NOT NULL,
+                category VARCHAR(100) NOT NULL,
+                location VARCHAR(255),
+                salary VARCHAR(100),
+                requirements TEXT,
+                company_logo VARCHAR(255),
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            )");
+            
+            // Add company_logo column if it doesn't exist
+            try {
+                $pdo->exec("ALTER TABLE jobs ADD COLUMN company_logo VARCHAR(255) DEFAULT NULL");
+            } catch(PDOException $e) {
+                // Column might already exist, continue
+            }
+
             $stmt = $pdo->prepare("
                 INSERT INTO jobs (title, company_name, description, deadline, category, location, salary, requirements, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
@@ -87,9 +72,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([
                 $title, $company_name, $description, $deadline, $category, $location, $salary, $requirements
             ]);
-            
+
             $success_message = "Job posted successfully!";
-            
+
             // Clear form data after successful submission
             $_POST = array();
         } catch(PDOException $e) {
@@ -104,20 +89,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create New Job Post - Admin Portal</title>
+    <title>Create New Job - Admin Portal</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #f5f7fa;
-            margin: 0;
-            padding: 0;
+            background-color: #f8f9fa;
         }
-        
-        .admin-header {
+
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+        }
+
+        .page-title {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 1.5rem;
+        }
+
+        .job-form-container {
             background: white;
             padding: 20px 30px;
             border-bottom: 1px solid #e9ecef;
@@ -381,43 +380,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </style>
 </head>
 <body>
-    <!-- Admin Header -->
-    <div class="admin-header">
-        <h1 class="admin-title">ADMIN PORTAL</h1>
-        <div class="welcome-section">
-            <p class="welcome-text">
-                Welcome back, <span class="admin-name">Sudipta</span> • 
-                System Status: <span class="status-online">ONLINE</span>
-            </p>
-        </div>
-        
-        <!-- Navigation Tabs -->
-        <ul class="nav nav-tabs" id="adminTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-                <a class="nav-link" href="jobs.php">
-                    📊 Job Dashboard
-                </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <a class="nav-link" href="jobs.php">
-                    💼 Jobs
-                </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <a class="nav-link" href="job_applications.php">
-                    👥 Applications
-                </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <a class="nav-link active" href="job_create.php">
-                    ➕ Create Job
-                </a>
-            </li>
-        </ul>
-    </div>
-
-    <!-- Main Content -->
+<div class="dashboard-container">
+    <?php require_once '../../UHab/admin/inc/dashboard_sidebar.php'; ?>
+    
     <div class="main-content">
+        <!-- Top Navigation Bar -->
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 15px 30px; border-radius: 10px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+            <h1 style="color: white; margin: 0; font-size: 1.75rem; font-weight: 700;">➕ Create New Job</h1>
+            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                <a href="jobs.php" style="background: rgba(255,255,255,0.2); color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+                    💼 View All Jobs
+                </a>
+                <a href="job_create.php" style="background: rgba(255,255,255,0.2); color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+                    ➕ Create New Job
+                </a>
+                <a href="job_applications.php" style="background: rgba(255,255,255,0.2); color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
+                    👥 Job Applications
+                </a>
+            </div>
+        </div>
+    
+    <div class="container">
         <!-- Page Header -->
         <div class="page-header">
             <h2 class="page-title">Create New Job Post</h2>
@@ -438,7 +421,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <!-- Job Creation Form -->
         <div class="job-form-container">
-            <form method="POST">
+            <form method="POST" enctype="multipart/form-data">
                 <div class="form-group">
                     <label for="job_title" class="form-label required">Job Title</label>
                     <input type="text" id="job_title" name="job_title" class="form-control" 
@@ -447,8 +430,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <div class="form-group">
                     <label for="company_name" class="form-label required">Company Name</label>
-                    <input type="text" id="company_name" name="company_name" class="form-control" 
-                           value="<?php echo htmlspecialchars($_POST['company_name'] ?? ''); ?>" required>
+                    <input type="text" id="company_name" name="company_name" class="form-control"
+                            value="<?php echo htmlspecialchars($_POST['company_name'] ?? (!isSuperAdmin() ? getAdminCompany() : '')); ?>"
+                            <?php echo !isSuperAdmin() ? 'readonly' : ''; ?> required>
+                    <?php if (!isSuperAdmin()): ?>
+                        <small class="form-text text-muted">Company name is set based on your admin account and cannot be changed.</small>
+                    <?php endif; ?>
                 </div>
 
                 <div class="form-group">
@@ -478,13 +465,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <div class="form-group">
                     <label for="job_description" class="form-label required">Job Description</label>
-                    <textarea id="job_description" name="job_description" class="form-control" 
+                    <textarea id="job_description" name="job_description" class="form-control" rows="6"
                               placeholder="Describe the job role, responsibilities, and what you're looking for..." required><?php echo htmlspecialchars($_POST['job_description'] ?? ''); ?></textarea>
                 </div>
 
                 <div class="form-group">
                     <label for="requirements" class="form-label">Requirements</label>
-                    <textarea id="requirements" name="requirements" class="form-control" 
+                    <textarea id="requirements" name="requirements" class="form-control" rows="6"
                               placeholder="List the required skills, education, experience, etc...."><?php echo htmlspecialchars($_POST['requirements'] ?? ''); ?></textarea>
                 </div>
 
@@ -503,5 +490,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="common.js"></script>
+    <script>
+        // Show toast notifications if there are messages
+        document.addEventListener('DOMContentLoaded', function() {
+            <?php if (!empty($success_message)): ?>
+                showToast('<?php echo addslashes($success_message); ?>', 'success');
+            <?php endif; ?>
+            <?php if (!empty($error_message)): ?>
+                showToast('<?php echo addslashes($error_message); ?>', 'error');
+            <?php endif; ?>
+        });
+
+        // Add toast container
+        const toastContainer = document.createElement('div');
+        toastContainer.className = 'toast-container';
+        document.body.appendChild(toastContainer);
+    </script>
+    </div> <!-- Close container -->
+    </div> <!-- Close main-content -->
+</div> <!-- Close dashboard-container -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
-</html> 
+</html>

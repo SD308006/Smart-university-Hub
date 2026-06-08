@@ -4,10 +4,12 @@ body {
     margin: 0;
     padding: 20px;
     background-color: #f5f7fb;
+    overflow-x: auto;
+    overflow-y: scroll;
 }
 
 .dashboard-container {
-    max-width: 1200px;
+    max-width: 1300px;
     margin: 0 auto;
     padding: 20px;
 }
@@ -64,4 +66,89 @@ h1 {
 
 .btn:hover {
     transform: translateY(-2px);
+}
+
+/* Google Calendar-like Horizontal Scrolling */
+.horizontal-scroll-container {
+    overflow-x: auto;
+    overflow-y: hidden;
+    width: 100%;
+    position: relative;
+}
+
+.horizontal-scroll-content {
+    min-width: max-content;
+    width: 100%;
+}
+
+/* Custom Horizontal Scrollbar - Always Visible */
+.custom-scrollbar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 16px;
+    background: rgba(255, 255, 255, 0.95);
+    border-top: 1px solid #e0e0e0;
+    z-index: 1000;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.3s ease;
+}
+
+.custom-scrollbar-track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+}
+
+.custom-scrollbar-thumb {
+    position: absolute;
+    top: 2px;
+    height: 12px;
+    background: #c0c0c0;
+    border-radius: 6px;
+    transition: background-color 0.3s ease;
+    cursor: grab;
+}
+
+.custom-scrollbar-thumb:hover {
+    background: #a0a0a0;
+}
+
+.custom-scrollbar-thumb:active {
+    background: #808080;
+    cursor: grabbing;
+}
+
+/* Hide default scrollbar */
+.horizontal-scroll-container::-webkit-scrollbar {
+    display: none;
+}
+
+.horizontal-scroll-container {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* Ensure content doesn't get cut off by fixed scrollbar */
+body {
+    padding-bottom: 16px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .custom-scrollbar {
+        height: 12px;
+    }
+
+    .custom-scrollbar-thumb {
+        height: 8px;
+        top: 2px;
+    }
+
+    body {
+        padding-bottom: 12px;
+    }
 }

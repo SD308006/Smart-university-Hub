@@ -1,5 +1,13 @@
 <?php
+session_start();
+require '../../UHab/admin/inc/essentials.php';
 header('Content-Type: application/json');
+
+// Check if admin is logged in and has appropriate role
+if (!isset($_SESSION['adminLogin']) || $_SESSION['adminLogin'] !== true || (!isSuperAdmin() && !isPollManager())) {
+    echo json_encode(['success' => false, 'message' => 'Access denied']);
+    exit;
+}
 
 $input = json_decode(file_get_contents('php://input'), true);
 

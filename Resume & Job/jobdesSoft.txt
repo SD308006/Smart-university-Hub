@@ -1,0 +1,69 @@
+Job Title: Software Developer
+ Job Type: Full-time / Part-time / Internship
+ Department: Software Engineering / IT
+ Experience: 0–3 Years (Freshers are welcome)
+ Job Description
+
+We are seeking a motivated and detail-oriented Software Developer to design, develop, test, and maintain software applications. The ideal candidate should be passionate about coding, problem-solving, and building efficient, scalable software solutions.
+
+ Key Responsibilities
+
+Develop, test, and maintain software applications
+
+Write clean, efficient, and well-documented code
+
+Analyze user requirements and convert them into technical solutions
+
+Debug, troubleshoot, and optimize software performance
+
+Collaborate with team members and stakeholders
+
+Maintain software security and data integrity
+
+Update and enhance existing systems
+
+ Required Skills
+
+Programming languages: Java / Python / C++ / JavaScript / PHP
+
+Object-Oriented Programming (OOP) concepts
+
+Database knowledge (MySQL, PostgreSQL, MongoDB)
+
+Basic understanding of algorithms and data structures
+
+Version control systems (Git)
+
+Problem-solving and analytical skills
+
+⭐ Preferred Skills (Optional)
+
+Experience with frameworks (Spring, Laravel, Django, React, etc.)
+
+API development and integration
+
+Familiarity with Agile/Scrum methodology
+
+Knowledge of software testing techniques
+
+Qualifications
+
+Bachelor’s degree in Computer Science, Software Engineering, or related field
+
+Final-year students and fresh graduates are encouraged to apply
+
+Benefits
+
+Competitive salary
+
+Career growth opportunities
+
+Learning-friendly environment
+
+Flexible working hours
+
+Performance-based bonuses
+
+ How to Apply
+
+Interested candidates should submit their CV and portfolio/GitHub link through the application portal.

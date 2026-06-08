@@ -3,10 +3,9 @@ session_start();
 
 // Check if student is logged in
 if (!(isset($_SESSION['login']) && $_SESSION['login'] == true)) {
-    header('Location: index.php');
+    header('Location: ../student/base.php');
     exit;
 }
-
 // Include database connection
 require_once '../../db/db.php';
 
@@ -15,7 +14,7 @@ $student_id = $_SESSION['uId'] ?? null;
 
 // If no student ID in session, redirect to login
 if (!$student_id) {
-    echo "<script>alert('Please login first!'); window.location.href='../UHab/student/base.php';</script>";
+    echo "<script>alert('Please login first!'); window.location.href='../student/base.php';</script>";
     exit;
 }
 
@@ -75,43 +74,38 @@ function get_status_icon($status) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Applications - UniVerse</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="saas-design-system.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 30px;
-            border-radius: 10px;
-            color: white;
-            margin-bottom: 30px;
-        }
+        /* Application History Page Styles - SaaS Design */
         .applications-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
-            gap: 25px;
-            margin-bottom: 40px;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: var(--space-6);
+            margin-bottom: var(--space-8);
         }
+        
         .application-card {
-            background: white;
-            border-radius: 15px;
-            padding: 25px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-            transition: all 0.3s ease;
-            border: 1px solid #f1f5f9;
+            background: var(--color-white);
+            border-radius: var(--radius-xl);
+            padding: var(--space-6);
+            border: 1px solid var(--color-gray-200);
+            box-shadow: var(--shadow-base);
+            transition: all var(--transition-base);
             position: relative;
             overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-4);
         }
+        
         .application-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-lg);
         }
+        
         .application-card::before {
             content: '';
             position: absolute;
@@ -120,90 +114,120 @@ function get_status_icon($status) {
             width: 4px;
             height: 100%;
             background: var(--status-color);
+            box-shadow: 0 0 10px var(--status-color);
         }
+        
         .job-header {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            margin-bottom: 20px;
+            gap: var(--space-3);
         }
+        
+        .job-info {
+            flex: 1;
+        }
+        
         .job-title {
-            font-size: 1.3rem;
-            font-weight: 600;
-            color: #2d3748;
-            margin-bottom: 5px;
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-gray-900);
+            margin-bottom: var(--space-1);
         }
+        
         .company-name {
-            color: #718096;
-            font-size: 1rem;
-            font-weight: 500;
+            color: var(--color-gray-600);
+            font-size: var(--font-size-sm);
+            font-weight: var(--font-weight-medium);
         }
+        
         .status-badge {
-            padding: 8px 16px;
-            border-radius: 25px;
-            font-size: 0.8rem;
-            font-weight: 600;
+            padding: var(--space-1) var(--space-3);
+            border-radius: var(--radius-full);
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-semibold);
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.05em;
             color: white;
             background: var(--status-color);
         }
-        .job-details {
-            margin-bottom: 20px;
+        
+        .job-meta {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2);
         }
-        .job-detail {
+        
+        .job-meta-item {
             display: flex;
             align-items: center;
-            margin-bottom: 8px;
-            color: #4a5568;
-            font-size: 0.95rem;
+            gap: var(--space-2);
+            color: var(--color-gray-600);
+            font-size: var(--font-size-sm);
         }
-        .job-detail-icon {
-            margin-right: 10px;
-            color: #38a169;
-            font-size: 1rem;
+        
+        .job-meta-icon {
+            width: 16px;
+            text-align: center;
         }
+        
         .application-date {
-            color: #718096;
-            font-size: 0.9rem;
-            margin-bottom: 20px;
+            color: var(--color-gray-500);
+            font-size: var(--font-size-xs);
+            padding: var(--space-2) var(--space-3);
+            background: var(--color-gray-50);
+            border-radius: var(--radius-md);
         }
+        
         .status-message {
-            background: #f7fafc;
-            border-radius: 10px;
-            padding: 20px;
-            margin-top: 20px;
-            border-left: 4px solid var(--status-color);
+            background: var(--color-gray-50);
+            border-radius: var(--radius-md);
+            padding: var(--space-4);
+            border-left: 3px solid var(--status-color);
         }
+        
+        .status-message-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2);
+            margin-bottom: var(--space-2);
+        }
+        
         .status-icon {
-            font-size: 2rem;
-            margin-bottom: 10px;
-            display: block;
+            font-size: var(--font-size-xl);
         }
+        
         .status-title {
-            font-size: 1.2rem;
-            font-weight: 600;
-            color: #2d3748;
-            margin-bottom: 8px;
+            font-size: var(--font-size-base);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-gray-900);
         }
+        
         .status-description {
-            color: #4a5568;
-            line-height: 1.6;
-            font-size: 0.95rem;
+            color: var(--color-gray-600);
+            line-height: var(--line-height-relaxed);
+            font-size: var(--font-size-sm);
         }
+        
+        /* Empty State */
         .no-applications {
             text-align: center;
-            padding: 60px 20px;
-            color: #718096;
+            padding: var(--space-16) var(--space-6);
+            background: var(--color-white);
+            border: 1px solid var(--color-gray-200);
+            border-radius: var(--radius-lg);
         }
+        
         .no-applications h3 {
-            font-size: 1.5rem;
-            margin-bottom: 10px;
-            color: #4a5568;
+            font-size: var(--font-size-2xl);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-gray-900);
+            margin-bottom: var(--space-2);
         }
-        .alert {
-            border-radius: 10px;
-            margin-bottom: 20px;
+        
+        .no-applications p {
+            color: var(--color-gray-600);
+            margin-bottom: var(--space-6);
         }
         
         /* Responsive design */
@@ -215,33 +239,36 @@ function get_status_icon($status) {
         
         @media (max-width: 480px) {
             .application-card {
-                padding: 20px;
-            }
-            
-            .job-title {
-                font-size: 1.1rem;
+                padding: var(--space-5);
             }
             
             .job-header {
                 flex-direction: column;
-                gap: 10px;
             }
         }
     </style>
+    <link rel="stylesheet" href="../student/style.css">
 </head>
 <body>
-    <div class="container">
-        <?php include 'links.php'; ?>
-        <?php include_job_navigation('history'); ?>
-        
-        <!-- Header -->
-        <div class="header">
-            <h1>My Applications</h1>
-            <p>Track all your job applications and their status</p>
+<?php require('../student/header.php'); ?>
+    <?php include 'links.php'; ?>
+    <?php include_job_navigation('history'); ?>
+    
+    <!-- Page Header -->
+    <div class="saas-page-header">
+        <div class="saas-container">
+            <div class="saas-page-header-content">
+                <div class="saas-page-header-text">
+                    <h1 class="saas-page-header-title">My Applications</h1>
+                    <p class="saas-page-header-subtitle">Track the status and progress of all your job applications</p>
+                </div>
+            </div>
         </div>
+    </div>
 
+    <div class="saas-container">
         <?php if (isset($error_message)): ?>
-            <div class="alert alert-danger">
+            <div class="saas-alert saas-alert-error">
                 <?php echo htmlspecialchars($error_message); ?>
             </div>
         <?php endif; ?>
@@ -249,9 +276,9 @@ function get_status_icon($status) {
         <!-- Applications Grid -->
         <?php if (empty($applications)): ?>
             <div class="no-applications">
-                <h3>No applications found</h3>
-                <p>You haven't applied to any jobs yet. Start browsing available opportunities!</p>
-                <a href="jobs.php" class="btn btn-primary">Browse Jobs</a>
+                <h3>No applications yet</h3>
+                <p>You haven't applied to any jobs yet. Start exploring opportunities and submit your first application!</p>
+                <a href="jobs.php" class="saas-btn saas-btn-primary">Browse Jobs</a>
             </div>
         <?php else: ?>
             <div class="applications-grid">
@@ -262,24 +289,24 @@ function get_status_icon($status) {
                     ?>
                     <div class="application-card" style="--status-color: <?php echo $status_color; ?>">
                         <div class="job-header">
-                            <div>
+                            <div class="job-info">
                                 <div class="job-title"><?php echo htmlspecialchars($app['job_title']); ?></div>
                                 <div class="company-name"><?php echo htmlspecialchars($app['company_name']); ?></div>
                             </div>
                             <span class="status-badge"><?php echo strtoupper($app['status']); ?></span>
                         </div>
                         
-                        <div class="job-details">
-                            <div class="job-detail">
-                                <span class="job-detail-icon">🏢</span>
+                        <div class="job-meta">
+                            <div class="job-meta-item">
+                                <span class="job-meta-icon">🏢</span>
                                 <span><?php echo htmlspecialchars($app['category']); ?></span>
                             </div>
-                            <div class="job-detail">
-                                <span class="job-detail-icon">📍</span>
+                            <div class="job-meta-item">
+                                <span class="job-meta-icon">📍</span>
                                 <span><?php echo htmlspecialchars($app['location'] ?? 'Remote'); ?></span>
                             </div>
-                            <div class="job-detail">
-                                <span class="job-detail-icon">💰</span>
+                            <div class="job-meta-item">
+                                <span class="job-meta-icon">💰</span>
                                 <span><?php echo htmlspecialchars($app['salary'] ?? 'Competitive'); ?></span>
                             </div>
                         </div>
@@ -289,21 +316,27 @@ function get_status_icon($status) {
                         </div>
                         
                         <div class="status-message">
-                            <span class="status-icon"><?php echo $status_icon; ?></span>
+                            <div class="status-message-header">
+                                <span class="status-icon"><?php echo $status_icon; ?></span>
+                                <?php if ($app['status'] === 'Approved'): ?>
+                                    <div class="status-title">Congratulations!</div>
+                                <?php elseif ($app['status'] === 'Rejected'): ?>
+                                    <div class="status-title">Application Update</div>
+                                <?php else: ?>
+                                    <div class="status-title">Under Review</div>
+                                <?php endif; ?>
+                            </div>
                             <?php if ($app['status'] === 'Approved'): ?>
-                                <div class="status-title">Congratulations!</div>
                                 <div class="status-description">
                                     Your application has been approved. The employer will contact you soon with next steps.
                                 </div>
                             <?php elseif ($app['status'] === 'Rejected'): ?>
-                                <div class="status-title">Application Update</div>
                                 <div class="status-description">
-                                    Unfortunately, your application was not selected for this position. Keep applying to other opportunities!
+                                    Unfortunately, your application was not selected. Keep applying to other opportunities!
                                 </div>
                             <?php else: ?>
-                                <div class="status-title">Application Pending</div>
                                 <div class="status-description">
-                                    Your application is currently under review. We'll notify you once there's an update.
+                                    Your application is being reviewed. We'll notify you once there's an update.
                                 </div>
                             <?php endif; ?>
                         </div>

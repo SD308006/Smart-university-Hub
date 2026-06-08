@@ -1,4 +1,11 @@
 -<?php
+session_start();
+require '../../UHab/admin/inc/essentials.php';
+if (!isset($_SESSION['adminLogin']) || $_SESSION['adminLogin'] !== true || (!isSuperAdmin() && !isPollManager())) {
+    header('Location: ../../UHab/admin/dashboard.php');
+    exit;
+}
+
 $host = "localhost";
 $user = "root";
 $pass = "";

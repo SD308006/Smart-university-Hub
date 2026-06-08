@@ -1,11 +1,13 @@
 <?php
 session_start();
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
 
 // Check if student is logged in
 if (!(isset($_SESSION['login']) && $_SESSION['login'] == true)) {
     echo "<script>
         alert('Please login as student first!');
-        window.location.href='../UHab/student/base.php';
+        window.location.href='../student/base.php';
     </script>";
     exit;
 }
@@ -73,7 +75,7 @@ $student_id = $_SESSION['uId'] ?? null;
 
 // If no student ID in session, redirect to login
 if (!$student_id) {
-    echo "<script>alert('Please login first!'); window.location.href='../UHab/student/base.php';</script>";
+    echo "<script>alert('Please login first!'); window.location.href='../student/base.php';</script>";
     exit;
 }
 $job_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
@@ -85,16 +87,20 @@ if (!$job_id) {
 
 // Fetch job details
 try {
-    $stmt = $pdo->prepare("SELECT * FROM jobs WHERE id = ? AND deadline >= CURDATE()");
+    $stmt = $pdo->prepare("SELECT * FROM jobs WHERE id = ?");
     $stmt->execute([$job_id]);
-    $job = $stmt->fetch();
+    $job = $stmt->fetch(PDO::FETCH_ASSOC);
     
     if (!$job) {
-        echo "<script>alert('Job not found or deadline has passed!'); window.location.href='jobs.php';</script>";
+        header('Location: jobs.php?error=notfound');
         exit;
     }
+    
+    // Check deadline separately to show a warning if passed, but still allow viewing
+    $deadline_passed = strtotime($job['deadline']) < time();
 } catch(PDOException $e) {
-    echo "<script>alert('Error fetching job details!'); window.location.href='jobs.php';</script>";
+    error_log("Error fetching job details: " . $e->getMessage());
+    header('Location: jobs.php?error=dberror');
     exit;
 }
 
@@ -168,231 +174,258 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Apply for Job - UniVerse</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="saas-design-system.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        .container {
+        /* Job Apply Page Styles - SaaS Design */
+        .apply-container {
             max-width: 800px;
             margin: 0 auto;
-            padding: 20px;
         }
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 30px;
-            border-radius: 10px;
-            color: white;
-            margin-bottom: 30px;
+        
+        .job-summary-card {
+            background: linear-gradient(135deg, var(--color-white) 0%, var(--color-gray-50) 100%);
+            border: 1px solid var(--color-gray-200);
+            border-radius: var(--radius-xl);
+            padding: var(--space-8);
+            margin-bottom: var(--space-8);
+            box-shadow: var(--shadow-base);
+            position: relative;
         }
-        .job-summary {
-            background: white;
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 30px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        
+        .job-summary-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient-primary);
+            border-radius: var(--radius-xl) var(--radius-xl) 0 0;
         }
+        
+        .job-summary-header {
+            margin-bottom: var(--space-5);
+        }
+        
         .job-title {
-            font-size: 24px;
-            font-weight: 600;
-            color: #333;
-            margin-bottom: 10px;
+            font-size: var(--font-size-2xl);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-gray-900);
+            margin-bottom: var(--space-1);
         }
+        
         .company-name {
-            color: #667eea;
-            font-weight: 500;
-            margin-bottom: 15px;
+            color: var(--color-primary);
+            font-weight: var(--font-weight-medium);
+            font-size: var(--font-size-lg);
+            margin-bottom: var(--space-4);
         }
-        .job-details {
+        
+        .job-meta-list {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-            margin-bottom: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: var(--space-3);
+            margin-bottom: var(--space-4);
         }
-        .job-detail {
+        
+        .job-meta-item {
             display: flex;
             align-items: center;
-            color: #666;
+            gap: var(--space-2);
+            font-size: var(--font-size-sm);
+            color: var(--color-gray-600);
         }
-        .job-detail i {
-            margin-right: 8px;
-            color: #667eea;
+        
+        .job-meta-icon {
+            font-size: var(--font-size-base);
         }
-        .application-form {
-            background: white;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        
+        .job-description-preview {
+            color: var(--color-gray-700);
+            font-size: var(--font-size-sm);
+            line-height: var(--line-height-relaxed);
+            padding: var(--space-4);
+            background: var(--color-gray-50);
+            border-radius: var(--radius-md);
+            border-left: 3px solid var(--color-primary);
         }
-        .form-group {
-            margin-bottom: 20px;
+        
+        .application-form-card {
+            background: var(--color-white);
+            border: 1px solid var(--color-gray-200);
+            border-radius: var(--radius-xl);
+            padding: var(--space-8);
+            box-shadow: var(--shadow-base);
         }
-        .form-label {
-            display: block;
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: #333;
+        
+        .form-header {
+            margin-bottom: var(--space-6);
         }
-        .form-control {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            font-size: 14px;
-            font-family: inherit;
+        
+        .form-header h2 {
+            font-size: var(--font-size-2xl);
+            font-weight: var(--font-weight-semibold);
+            color: var(--color-gray-900);
+            margin-bottom: var(--space-2);
         }
-        .form-control:focus {
-            outline: none;
-            border-color: #667eea;
-            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+        
+        .form-header p {
+            color: var(--color-gray-600);
+            font-size: var(--font-size-sm);
         }
-        textarea.form-control {
-            min-height: 120px;
-            resize: vertical;
-        }
-        .btn {
-            padding: 12px 24px;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: 600;
-            text-decoration: none;
-            display: inline-block;
-            text-align: center;
-            font-size: 14px;
-        }
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-        .btn-secondary {
-            background: #6c757d;
-            color: white;
-        }
-        .alert {
-            padding: 15px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-        }
-        .alert-danger {
-            background: #f8d7da;
-            color: #721c24;
-            border: 1px solid #f5c6cb;
-        }
-        .alert-success {
-            background: #d4edda;
-            color: #155724;
-            border: 1px solid #c3e6cb;
-        }
-        .alert-warning {
-            background: #fff3cd;
-            color: #856404;
-            border: 1px solid #ffeaa7;
-        }
+        
         .form-actions {
             display: flex;
-            gap: 15px;
-            margin-top: 30px;
+            gap: var(--space-3);
+            margin-top: var(--space-6);
+        }
+        
+        @media (max-width: 768px) {
+            .job-meta-list {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-actions {
+                flex-direction: column;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <?php
-        require_once 'links.php';
-        include_job_navigation('apply');
-        ?>
-        
-        <!-- Header -->
-        <div class="header">
-            <h1>Apply for Job</h1>
-            <p>Submit your application for this position</p>
-        </div>
-
-        <?php if (isset($error_message)): ?>
-            <div class="alert alert-danger"><?php echo $error_message; ?></div>
-        <?php endif; ?>
-
-        <?php if (isset($success_message)): ?>
-            <div class="alert alert-success"><?php echo $success_message; ?></div>
-        <?php endif; ?>
-
-        <!-- Job Summary -->
-        <div class="job-summary">
-            <div class="job-title"><?php echo htmlspecialchars($job['title']); ?></div>
-            <div class="company-name"><?php echo htmlspecialchars($job['company_name']); ?></div>
-            
-            <div class="job-details">
-                <div class="job-detail">
-                    <i>📍</i>
-                    <span><?php echo htmlspecialchars($job['location'] ?? 'Remote'); ?></span>
+<?php require('../student/header.php'); ?>
+    <?php include_job_navigation('browse'); ?>
+    
+    <!-- Page Header -->
+    <div class="saas-page-header">
+        <div class="saas-container">
+            <div class="saas-page-header-content">
+                <div class="saas-page-header-text">
+                    <h1 class="saas-page-header-title">Apply for Job</h1>
+                    <p class="saas-page-header-subtitle">Submit your application and take the next step in your career</p>
                 </div>
-                <div class="job-detail">
-                    <i>💰</i>
-                    <span><?php echo htmlspecialchars($job['salary'] ?? 'Competitive'); ?></span>
-                </div>
-                <div class="job-detail">
-                    <i>⏰</i>
-                    <span>Deadline: <?php echo format_date($job['deadline']); ?></span>
-                </div>
-                <div class="job-detail">
-                    <i>🏷️</i>
-                    <span><?php echo htmlspecialchars($job['category']); ?></span>
-                </div>
-            </div>
-            
-            <div style="color: #666; line-height: 1.6;">
-                <?php echo nl2br(htmlspecialchars($job['description'])); ?>
             </div>
         </div>
+    </div>
 
-        <?php if ($existing_application): ?>
-            <div class="alert alert-warning">
-                <strong>Already Applied!</strong> You have already applied for this position. 
-                Current status: <strong><?php echo $existing_application['status']; ?></strong>
+    <div class="saas-container">
+        <div class="apply-container">
+
+            <?php if (isset($deadline_passed) && $deadline_passed): ?>
+                <div class="saas-alert saas-alert-warning">
+                    <strong>⚠️ Deadline Passed:</strong> The deadline for this job has passed. You may still be able to apply, but the employer may not consider late applications.
+                </div>
+            <?php endif; ?>
+
+            <?php if (isset($error_message)): ?>
+                <div class="saas-alert saas-alert-error"><?php echo htmlspecialchars($error_message); ?></div>
+            <?php endif; ?>
+
+            <?php if (isset($success_message)): ?>
+                <div class="saas-alert saas-alert-success"><?php echo htmlspecialchars($success_message); ?></div>
+            <?php endif; ?>
+
+            <?php if (!isset($job) || empty($job)): ?>
+                <div class="saas-alert saas-alert-error">
+                    <strong>Error:</strong> Job details could not be loaded. Please try again or return to <a href="jobs.php">Browse Jobs</a>.
+                </div>
+            <?php else: ?>
+            <!-- Job Summary -->
+            <div class="job-summary-card">
+                <div class="job-summary-header">
+                    <div class="job-title"><?php echo htmlspecialchars($job['title']); ?></div>
+                    <div class="company-name"><?php echo htmlspecialchars($job['company_name']); ?></div>
+                </div>
+                
+                <div class="job-meta-list">
+                    <div class="job-meta-item">
+                        <span class="job-meta-icon">📍</span>
+                        <span><?php echo htmlspecialchars($job['location'] ?? 'Remote'); ?></span>
+                    </div>
+                    <div class="job-meta-item">
+                        <span class="job-meta-icon">💰</span>
+                        <span><?php echo htmlspecialchars($job['salary'] ?? 'Competitive'); ?></span>
+                    </div>
+                    <div class="job-meta-item">
+                        <span class="job-meta-icon">⏰</span>
+                        <span>Deadline: <?php echo format_date($job['deadline'] ?? date('Y-m-d')); ?></span>
+                    </div>
+                    <div class="job-meta-item">
+                        <span class="job-meta-icon">🏷️</span>
+                        <span><?php echo htmlspecialchars($job['category']); ?></span>
+                    </div>
+                </div>
+                
+                <div class="job-description-preview">
+                    <?php echo nl2br(htmlspecialchars($job['description'])); ?>
+                </div>
             </div>
-        <?php else: ?>
-            <!-- Application Form -->
-            <div class="application-form">
-                <h2>Application Form</h2>
-                <form method="POST" action="" enctype="multipart/form-data">
-                    <div class="form-group">
-                        <label for="availability" class="form-label">Availability *</label>
-                        <select id="availability" name="availability" class="form-control" required>
-                            <option value="">Select your availability</option>
-                            <option value="Immediately">Immediately</option>
-                            <option value="Within 1 week">Within 1 week</option>
-                            <option value="Within 2 weeks">Within 2 weeks</option>
-                            <option value="Within 1 month">Within 1 month</option>
-                            <option value="Flexible">Flexible</option>
-                        </select>
+
+            <?php if ($existing_application): ?>
+                <div class="saas-alert saas-alert-warning">
+                    <strong>Already Applied!</strong> You have already submitted an application for this position. 
+                    Current status: <strong><?php echo $existing_application['status']; ?></strong>
+                </div>
+                <div style="text-align: center; margin-top: var(--space-6);">
+                    <a href="jobs.php" class="saas-btn saas-btn-secondary saas-btn-lg">Back to Jobs</a>
+                </div>
+            <?php else: ?>
+                <!-- Application Form -->
+                <div class="application-form-card">
+                    <div class="form-header">
+                        <h2>Application Form</h2>
+                        <p>Fill in the details below to submit your application</p>
                     </div>
                     
-                    <div class="form-group">
-                        <label for="cover_letter" class="form-label">Cover Letter *</label>
-                        <textarea id="cover_letter" name="cover_letter" class="form-control" 
-                                  placeholder="Please write a cover letter explaining why you're interested in this position and why you'd be a great fit..." 
-                                  required></textarea>
-                        <small style="color: #666; margin-top: 5px; display: block;">
-                            Tell us about your relevant experience, skills, and why you're interested in this position.
-                        </small>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="resume" class="form-label">Resume (PDF) *</label>
-                        <input type="file" id="resume" name="resume" class="form-control" accept=".pdf" required>
-                        <small style="color: #666; margin-top: 5px; display: block;">
-                            Upload your resume as a PDF file.
-                        </small>
-                    </div>
-                    
-                    <div class="form-actions">
-                        <button type="submit" class="btn btn-primary">Submit Application</button>
-                        <a href="jobs.php" class="btn btn-secondary">Cancel</a>
-                    </div>
-                </form>
-            </div>
-        <?php endif; ?>
+                    <form method="POST" action="" enctype="multipart/form-data">
+                        <div class="saas-form-group">
+                            <label for="availability" class="saas-form-label saas-form-label-required">Availability</label>
+                            <select id="availability" name="availability" class="saas-form-select" required>
+                                <option value="">Select your availability</option>
+                                <option value="Immediately">Immediately</option>
+                                <option value="Within 1 week">Within 1 week</option>
+                                <option value="Within 2 weeks">Within 2 weeks</option>
+                                <option value="Within 1 month">Within 1 month</option>
+                                <option value="Flexible">Flexible</option>
+                            </select>
+                        </div>
+                        
+                        <div class="saas-form-group">
+                            <label for="cover_letter" class="saas-form-label saas-form-label-required">Cover Letter</label>
+                            <textarea id="cover_letter" 
+                                      name="cover_letter" 
+                                      class="saas-form-textarea" 
+                                      placeholder="Explain why you're interested in this position and why you'd be a great fit..." 
+                                      required></textarea>
+                            <span class="saas-form-hint">
+                                Tell us about your relevant experience, skills, and motivation for applying.
+                            </span>
+                        </div>
+                        
+                        <div class="saas-form-group">
+                            <label for="resume" class="saas-form-label saas-form-label-required">Resume (PDF)</label>
+                            <input type="file" 
+                                   id="resume" 
+                                   name="resume" 
+                                   class="saas-form-input" 
+                                   accept=".pdf" 
+                                   required>
+                            <span class="saas-form-hint">
+                                Upload your resume as a PDF file (max 10MB).
+                            </span>
+                        </div>
+                        
+                        <div class="form-actions">
+                            <button type="submit" class="saas-btn saas-btn-primary saas-btn-lg">Submit Application</button>
+                            <a href="jobs.php" class="saas-btn saas-btn-secondary saas-btn-lg">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            <?php endif; // End if existing_application ?>
+            <?php endif; // End if job exists ?>
+        </div>
     </div>
 </body>
 </html>

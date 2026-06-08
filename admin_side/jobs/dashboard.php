@@ -1,16 +1,63 @@
 <?php
 session_start();
 if (!isset($_SESSION['adminLogin']) || $_SESSION['adminLogin'] !== true) {
-    header('Location: ../UHab/admin/index.php');
+    header('Location: ../../UHab/admin/index.php');
     exit;
 }
 require_once '../../db/db.php';
-require_once 'links.php';
-// Fetch schedule stats
-$total_jobs = $pdo->query("SELECT COUNT(*) FROM jobs")->fetchColumn();
-$active_jobs = $pdo->query("SELECT COUNT(*) FROM jobs WHERE deadline >= CURDATE()")->fetchColumn();
-$total_applications = $pdo->query("SELECT COUNT(*) FROM applications")->fetchColumn();
-$pending_applications = $pdo->query("SELECT COUNT(*) FROM applications WHERE status = 'Pending'")->fetchColumn();
+require_once '../../UHab/admin/inc/essentials.php';
+adminLogin();
+
+// Only superadmin, job_manager, and employee_admin can access
+if (!isSuperAdmin() && !isJobManager() && !isEmployeeAdmin()) {
+    header('Location: ../../UHab/admin/dashboard.php');
+    exit;
+}
+
+// Build queries based on role
+$role_condition = "";
+$role_params = [];
+
+if (!isSuperAdmin()) {
+    $admin_company = getAdminCompany();
+    if (!empty($admin_company)) {
+        $role_condition = " AND company_name = ?";
+        $role_params = [$admin_company];
+    }
+}
+
+// Fetch schedule stats with role-based filtering
+$total_jobs_query = "SELECT COUNT(*) FROM jobs WHERE 1=1" . $role_condition;
+$total_jobs_stmt = $pdo->prepare($total_jobs_query);
+$total_jobs_stmt->execute($role_params);
+$total_jobs = $total_jobs_stmt->fetchColumn();
+
+$active_jobs_query = "SELECT COUNT(*) FROM jobs WHERE deadline >= CURDATE()" . $role_condition;
+$active_jobs_stmt = $pdo->prepare($active_jobs_query);
+$active_jobs_stmt->execute($role_params);
+$active_jobs = $active_jobs_stmt->fetchColumn();
+
+// For applications, we need to join with jobs to filter by company
+$applications_condition = "";
+$applications_params = [];
+
+if (!isSuperAdmin()) {
+    $admin_company = getAdminCompany();
+    if (!empty($admin_company)) {
+        $applications_condition = " AND j.company_name = ?";
+        $applications_params = [$admin_company];
+    }
+}
+
+$total_applications_query = "SELECT COUNT(*) FROM applications a JOIN jobs j ON a.job_id = j.id WHERE 1=1" . $applications_condition;
+$total_applications_stmt = $pdo->prepare($total_applications_query);
+$total_applications_stmt->execute($applications_params);
+$total_applications = $total_applications_stmt->fetchColumn();
+
+$pending_applications_query = "SELECT COUNT(*) FROM applications a JOIN jobs j ON a.job_id = j.id WHERE a.status = 'Pending'" . $applications_condition;
+$pending_applications_stmt = $pdo->prepare($pending_applications_query);
+$pending_applications_stmt->execute($applications_params);
+$pending_applications = $pending_applications_stmt->fetchColumn();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -18,9 +65,19 @@ $pending_applications = $pdo->query("SELECT COUNT(*) FROM applications WHERE sta
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Job Management Dashboard</title>
-    <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f5f7fa;
+        }
+
         /* Dashboard layout with sidebar */
         .dashboard-container {
             display: flex;
@@ -33,6 +90,9 @@ $pending_applications = $pdo->query("SELECT COUNT(*) FROM applications WHERE sta
             color: white;
             padding: 20px 0;
             transition: all 0.3s ease;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
         }
 
         .sidebar.collapsed {
@@ -75,7 +135,6 @@ $pending_applications = $pdo->query("SELECT COUNT(*) FROM applications WHERE sta
         .nav-menu a:hover {
             background-color: #495057;
             color: white;
-            text-decoration: none;
         }
 
         .nav-menu a.active {
@@ -87,183 +146,227 @@ $pending_applications = $pdo->query("SELECT COUNT(*) FROM applications WHERE sta
             margin-right: 10px;
             width: 20px;
             text-align: center;
+            font-size: 1.2rem;
         }
 
         .main-content {
             flex: 1;
-            background-color: #f8f9fa;
-            padding: 20px;
+            margin-left: 250px;
+            padding: 30px;
         }
 
-        .content-wrapper {
-            max-width: 1200px;
-            margin: 0 auto;
+        .sidebar-toggle {
+            display: none;
+            padding: 10px 20px;
+            margin-bottom: 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
         }
 
-        body { background: #f5f7fa; }
+        /* Dashboard Header */
         .dashboard-header {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 30px;
             border-radius: 20px;
-            margin-bottom: 20px;
-            text-align: center;
-            position: relative;
+            padding: 40px;
+            color: white;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.3);
         }
-        .dashboard-header h1 {
+
+        .header-icon {
+            font-size: 5rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .header-content h1 {
             margin: 0;
-            font-size: 2.7rem;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 16px;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
         }
-        .dashboard-header p {
-            margin: 10px 0 0 0;
-            font-size: 1.2rem;
-            opacity: 0.95;
-            font-weight: 500;
+
+        .header-content p {
+            margin: 10px 0 0;
+            font-size: 1.1rem;
+            opacity: 0.9;
         }
-        .nav-bar {
+
+        /* Quick Actions */
+        .quick-actions {
             display: flex;
-            gap: 18px;
-            background: transparent;
-            padding: 0 0 0 0;
-            align-items: center;
-            margin: 0 auto 30px auto;
-            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
         }
-        .nav-btn {
-            display: flex;
+
+        .quick-btn {
+            background: linear-gradient(135deg, #0bc5ea, #00b5d8);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            display: inline-flex;
             align-items: center;
             gap: 8px;
-            padding: 14px 32px;
+            transition: all 0.3s ease;
             border: none;
-            border-radius: 12px;
-            font-size: 1.15rem;
-            font-weight: 600;
-            background: #f3f7fa;
-            color: #222;
             cursor: pointer;
-            transition: background 0.2s, color 0.2s;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
         }
-        .nav-btn.active {
-            background: #06b6d4;
-            color: #fff;
+
+        .quick-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(11, 197, 234, 0.3);
+            color: white;
         }
-        .nav-btn .icon {
-            font-size: 1.3rem;
+
+        .quick-btn.yellow {
+            background: linear-gradient(135deg, #f6ad55, #ed8936);
         }
-        .stats-section {
-            background: white;
-            border-radius: 15px;
-            padding: 30px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-            margin-bottom: 30px;
+
+        .quick-btn.yellow:hover {
+            box-shadow: 0 8px 25px rgba(246, 173, 85, 0.3);
         }
-        .stats-section h2 {
-            color: #222;
-            font-size: 2rem;
+
+        /* Statistics Section */
+        .section-title {
+            font-size: 1.8rem;
             font-weight: 700;
-            margin-bottom: 24px;
+            color: #2d3748;
+            margin-bottom: 20px;
         }
+
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 28px;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
         }
+
         .stat-card {
-            text-align: left;
-            padding: 28px 24px;
-            border-radius: 18px;
-            background: linear-gradient(135deg, #38e97b 0%, #43e97b 100%);
-            color: white;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
             display: flex;
             align-items: center;
-            gap: 18px;
-            font-size: 1.3rem;
-            font-weight: 600;
-        }
-        .stat-card .stat-icon {
-            font-size: 2.2rem;
-            background: #fff;
-            border-radius: 8px;
-            padding: 6px 10px;
-            color: #222;
-            margin-right: 10px;
-        }
-        .stat-card.blue {
-            background: linear-gradient(135deg,#3182ce 0%,#6b8dd6 100%);
-        }
-        .stat-card.purple {
-            background: linear-gradient(135deg,#805ad5 0%,#b794f4 100%);
-        }
-        .stat-number {
-            font-size: 2.1rem;
-            font-weight: 800;
-            margin-bottom: 2px;
-            margin-right: 8px;
-        }
-        .stat-label {
-            font-size: 1.1rem;
-            opacity: 0.95;
-            font-weight: 500;
+            gap: 20px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
         }
 
-        /* Responsive design */
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+        }
+
+        .stat-card.green {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+        }
+
+        .stat-card.blue {
+            background: linear-gradient(135deg, #4299e1, #3182ce);
+            color: white;
+        }
+
+        .stat-card.purple {
+            background: linear-gradient(135deg, #9f7aea, #805ad5);
+            color: white;
+        }
+
+        .stat-card.orange {
+            background: linear-gradient(135deg, #ed8936, #dd6b20);
+            color: white;
+        }
+
+        .stat-icon-box {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stat-content {
+            flex: 1;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            font-weight: 500;
+            opacity: 0.9;
+        }
+
         @media (max-width: 768px) {
-            .dashboard-container {
-                flex-direction: column;
+            .sidebar {
+                margin-left: -250px;
+                z-index: 1000;
             }
 
-            .sidebar {
-                width: 100%;
-                order: 2;
+            .sidebar.show {
+                margin-left: 0;
             }
 
             .main-content {
-                order: 1;
+                margin-left: 0;
+                width: 100%;
+                padding: 15px;
+            }
+
+            .sidebar-toggle {
+                display: block;
+            }
+
+            .dashboard-header {
+                flex-direction: column;
+                text-align: center;
+                padding: 25px;
+            }
+
+            .header-content h1 {
+                font-size: 1.8rem;
+            }
+
+            .header-content p {
+                font-size: 0.95rem;
+            }
+
+            .quick-actions {
+                flex-direction: column;
+            }
+
+            .quick-btn {
+                width: 100%;
+                justify-content: center;
             }
 
             .stats-grid {
                 grid-template-columns: 1fr;
             }
 
-            .nav-bar {
-                flex-direction: column;
-                gap: 10px;
+            .stat-card {
+                padding: 20px;
             }
 
-            .nav-btn {
-                width: 100%;
-                justify-content: center;
-            }
-        }
-
-        /* Toggle button for mobile */
-        .sidebar-toggle {
-            display: none;
-            background: #007bff;
-            color: white;
-            border: none;
-            padding: 10px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-        }
-
-        @media (max-width: 768px) {
-            .sidebar-toggle {
-                display: block;
-            }
-
-            .sidebar {
-                display: none;
-            }
-
-            .sidebar.show {
-                display: block;
+            .links-grid {
+                grid-template-columns: 1fr;
             }
         }
     </style>
@@ -276,47 +379,67 @@ $pending_applications = $pdo->query("SELECT COUNT(*) FROM applications WHERE sta
                 <h4>Admin Panel</h4>
             </div>
             <ul class="nav-menu">
-                <li><a href="../UHab/admin/dashboard.php">
+                <li><a href="/Final_year/UHab/admin/dashboard.php">
                     <span class="nav-icon">🏠</span>
                     Dashboard
                 </a></li>
-                <li><a href="../UHab/admin/users.php">
+                <?php if (isSuperAdmin()): ?>
+                <li><a href="/Final_year/UHab/admin/users.php">
                     <span class="nav-icon">👥</span>
                     Students
                 </a></li>
+                <?php endif; ?>
+                <?php if (isSuperAdmin() || isEmployeeAdmin() || isJobManager()): ?>
                 <li><a href="dashboard.php" class="active">
                     <span class="nav-icon">💼</span>
                     Job & Applications Management
                 </a></li>
-                <li><a href="../class_schedule/dashboard.php">
+                <li><a href="jobs.php">
+                    <span class="nav-icon">📋</span>
+                    Manage Jobs
+                </a></li>
+                <li><a href="job_applications.php">
+                    <span class="nav-icon">👥</span>
+                    Applications
+                </a></li>
+                <li><a href="job_create.php">
+                    <span class="nav-icon">➕</span>
+                    Create Job
+                </a></li>
+                <?php endif; ?>
+                <?php if (isSuperAdmin() || isUniversityStaff() || isScheduleManager()): ?>
+                <li><a href="/Final_year/admin_side/class_schedule/dashboard.php">
                     <span class="nav-icon">📅</span>
                     Class Schedule
                 </a></li>
-                <li><a href="../feedback/feedback.php">
+                <?php endif; ?>
+                <?php if (isSuperAdmin()): ?>
+                <li><a href="/Final_year/admin_side/feedback/feedback.php">
                     <span class="nav-icon">💬</span>
                     Feedback
                 </a></li>
-                <li><a href="../events/dynamic_calendar.php">
+                <li><a href="/Final_year/admin_side/events/dynamic_calendar.php">
                     <span class="nav-icon">📅</span>
                     Events
                 </a></li>
-                <li><a href="../contests/display.php">
+                <li><a href="/Final_year/admin_side/contests/display.php">
                     <span class="nav-icon">🏆</span>
                     Contests
                 </a></li>
-                <li><a href="../calculator.php">
+                <li><a href="/Final_year/admin_side/calculator.php">
                     <span class="nav-icon">🧮</span>
                     Calculator
                 </a></li>
-                <li><a href="../Poll/poll.php">
+                <li><a href="/Final_year/admin_side/Poll/poll.php">
                     <span class="nav-icon">📚</span>
                     Make Poll
                 </a></li>
-                <li><a href="../settings.php">
+                <li><a href="/Final_year/admin_side/settings.php">
                     <span class="nav-icon">⚙️</span>
                     Settings
                 </a></li>
-                <li><a href="../UHab/admin/logout.php">
+                <?php endif; ?>
+                <li><a href="/Final_year/UHab/admin/logout.php">
                     <span class="nav-icon">🚪</span>
                     Logout
                 </a></li>
@@ -326,42 +449,56 @@ $pending_applications = $pdo->query("SELECT COUNT(*) FROM applications WHERE sta
         <!-- Main Content -->
         <div class="main-content">
             <button class="sidebar-toggle" onclick="toggleSidebar()">☰ Menu</button>
-            <div class="content-wrapper">
-                <div class="dashboard-header">
-                    <h1><span class="stat-icon">💼</span>Job Management Dashboard</h1>
-                    <p>Manage job posts, applications, and track system performance.</p>
+            
+            <!-- Dashboard Header -->
+            <div class="dashboard-header">
+                <div class="header-icon">💼</div>
+                <div class="header-content">
+                    <h1>Job & Applications Dashboard</h1>
+                    <p>Manage, create, and review all job postings and applications in one place.</p>
                 </div>
-                <div class="nav-bar">
-                    <button class="nav-btn active" onclick="window.location.href='job_create.php'"><span class="icon">➕</span> Create Job</button>
-                    <button class="nav-btn" onclick="window.location.href='jobs.php'"><span class="icon">📁</span> Manage Jobs</button>
-                    <button class="nav-btn" onclick="window.location.href='job_applications.php'"><span class="icon">👥</span> Applications</button>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="quick-actions">
+                <a href="job_create.php" class="quick-btn">➕ Create New Job</a>
+                <a href="jobs.php" class="quick-btn yellow">📋 Manage Jobs</a>
+                <a href="job_applications.php" class="quick-btn" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">👥 Job Applications</a>
+            </div>
+
+            <!-- Statistics Section -->
+            <h2 class="section-title">Job Statistics</h2>
+            <div class="stats-grid">
+                <div class="stat-card green">
+                    <div class="stat-icon-box">📊</div>
+                    <div class="stat-content">
+                        <div class="stat-number"><?php echo $total_jobs; ?></div>
+                        <div class="stat-label">Total Jobs</div>
+                    </div>
                 </div>
-                <div class="stats-section">
-                    <h2>Job Statistics</h2>
-                    <div class="stats-grid">
-                        <div class="stat-card">
-                            <span class="stat-icon">📋</span>
-                            <span class="stat-number"><?php echo $total_jobs; ?></span>
-                            <span class="stat-label">Total Jobs</span>
-                        </div>
-                        <div class="stat-card blue">
-                            <span class="stat-icon">✅</span>
-                            <span class="stat-number"><?php echo $active_jobs; ?></span>
-                            <span class="stat-label">Active Jobs</span>
-                        </div>
-                        <div class="stat-card purple">
-                            <span class="stat-icon">📩</span>
-                            <span class="stat-number"><?php echo $total_applications; ?></span>
-                            <span class="stat-label">Total Applications</span>
-                        </div>
-                        <div class="stat-card">
-                            <span class="stat-icon">⏳</span>
-                            <span class="stat-number"><?php echo $pending_applications; ?></span>
-                            <span class="stat-label">Pending Applications</span>
-                        </div>
+                <div class="stat-card blue">
+                    <div class="stat-icon-box">⏳</div>
+                    <div class="stat-content">
+                        <div class="stat-number"><?php echo $active_jobs; ?></div>
+                        <div class="stat-label">Active Jobs</div>
+                    </div>
+                </div>
+                <div class="stat-card purple">
+                    <div class="stat-icon-box">✅</div>
+                    <div class="stat-content">
+                        <div class="stat-number"><?php echo $total_applications; ?></div>
+                        <div class="stat-label">Total Applications</div>
+                    </div>
+                </div>
+                <div class="stat-card orange">
+                    <div class="stat-icon-box">⏰</div>
+                    <div class="stat-content">
+                        <div class="stat-number"><?php echo $pending_applications; ?></div>
+                        <div class="stat-label">Pending Review</div>
                     </div>
                 </div>
             </div>
+
         </div>
     </div>
 
@@ -371,13 +508,13 @@ $pending_applications = $pdo->query("SELECT COUNT(*) FROM applications WHERE sta
             sidebar.classList.toggle('show');
         }
 
-        // Auto-hide sidebar on mobile when clicking outside
+        // Close sidebar on mobile when clicking outside
         document.addEventListener('click', function(event) {
             const sidebar = document.getElementById('sidebar');
-            const sidebarToggle = document.querySelector('.sidebar-toggle');
-
+            const toggleBtn = document.querySelector('.sidebar-toggle');
+            
             if (window.innerWidth <= 768) {
-                if (!sidebar.contains(event.target) && !sidebarToggle.contains(event.target)) {
+                if (!sidebar.contains(event.target) && event.target !== toggleBtn) {
                     sidebar.classList.remove('show');
                 }
             }

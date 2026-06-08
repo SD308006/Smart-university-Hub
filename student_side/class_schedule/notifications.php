@@ -3,15 +3,55 @@ session_start();
 
 // Check if student is logged in
 if (!isset($_SESSION['login']) || $_SESSION['login'] !== true) {
-    header('Location: ../../UHab/student/base.php');
+    header('Location: ../student/base.php');
     exit;
 }
 
 // Include database connection
 require_once '../../db/db.php';
 require_once 'links.php';
+// Check for due reminders and create notifications
+require_once('check_reminders.php');
 
 $student_id = $_SESSION['uId'];
+
+// Automatically mark all notifications as read when user visits this page
+try {
+    $stmt = $pdo->prepare("UPDATE schedule_notifications SET is_read = 1 WHERE student_id = ? AND is_read = 0");
+    $stmt->execute([$student_id]);
+} catch(PDOException $e) {
+    // Log error but don't stop the page from loading
+    error_log("Error marking notifications as read: " . $e->getMessage());
+}
+
+// Handle API request for JSON notifications (for dashboard popup)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'get_notifications') {
+    header('Content-Type: application/json');
+    try {
+        $stmt = $pdo->prepare("
+            SELECT 
+                sn.*,
+                cs.course_name,
+                cs.department,
+                cs.schedule_date,
+                cs.start_time,
+                cs.end_time,
+                cs.room,
+                cs.semester
+            FROM schedule_notifications sn
+            LEFT JOIN class_schedule cs ON sn.schedule_id = cs.id
+            WHERE sn.student_id = ? AND sn.is_read = 0
+            ORDER BY sn.created_at DESC
+            LIMIT 1
+        ");
+        $stmt->execute([$student_id]);
+        $notification = $stmt->fetch(PDO::FETCH_ASSOC);
+        echo json_encode($notification ? [$notification] : []);
+    } catch(PDOException $e) {
+        echo json_encode([]);
+    }
+    exit;
+}
 
 // Create schedule_notifications table if it doesn't exist
 try {
@@ -39,7 +79,8 @@ try {
             cs.schedule_date,
             cs.start_time,
             cs.end_time,
-            cs.room
+            cs.room,
+            cs.semester
         FROM schedule_notifications sn
         LEFT JOIN class_schedule cs ON sn.schedule_id = cs.id
         WHERE sn.student_id = ?
@@ -59,9 +100,21 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Schedule Notifications</title>
+    <link rel="stylesheet" href="../student/style.css">
     <link rel="stylesheet" href="../../css/style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        body {
+            background-color: #ffffff !important;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        
+        html {
+            background-color: #ffffff !important;
+        }
+
         .notifications-container {
             max-width: 800px;
             margin: 30px auto;
@@ -83,8 +136,8 @@ try {
         }
 
         .notification-card.new {
-            border-left-color: #3182ce;
-            background-color: #ebf8ff;
+            border-left-color: #4a5568;
+            background-color: #ffffff;
         }
 
         .notification-card.updated {
@@ -117,18 +170,23 @@ try {
         }
 
         .status-new {
-            background-color: #bee3f8;
-            color: #1a4971;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #ffffff;
+            border: none;
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(102, 126, 234, 0.3);
         }
 
         .status-updated {
-            background-color: #faf089;
+            background-color: #ffffff;
             color: #744210;
+            border: 1px solid #fbd38d;
         }
 
         .status-deleted {
-            background-color: #fed7d7;
+            background-color: #ffffff;
             color: #742a2a;
+            border: 1px solid #fc8181;
         }
 
         .notification-message {
@@ -153,23 +211,10 @@ try {
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
 
-        .mark-read-btn {
-            background: #3182ce;
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 0.9rem;
-            margin-top: 10px;
-        }
-
-        .mark-read-btn:hover {
-            background: #2c5282;
-        }
     </style>
 </head>
 <body>
+<?php require('../student/header.php'); ?>
     <?php include_student_schedule_navigation('notifications'); ?>
 
     <div class="notifications-container">
@@ -217,7 +262,12 @@ try {
                     </span>
                     
                     <div class="notification-message">
-                        <?php echo htmlspecialchars($notification['message']); ?>
+                        <?php
+                        $message = $notification['message'];
+                        // Remove date range from message (e.g., "from January 7, 2026 to July 17, 2026")
+                        $message = preg_replace('/from .*?\./', '', $message);
+                        echo htmlspecialchars($message);
+                        ?>
                     </div>
                     
                     <?php if ($notification['schedule_date'] && $notification['start_time']): ?>
@@ -226,49 +276,19 @@ try {
                             <strong>Time:</strong> <?php echo date('g:i A', strtotime($notification['start_time'])); ?> - 
                             <?php echo date('g:i A', strtotime($notification['end_time'])); ?> | 
                             <strong>Room:</strong> <?php echo htmlspecialchars($notification['room']); ?>
+                            <?php if (!empty($notification['semester'])): ?>
+                                | <strong>Semester:</strong> <?php echo htmlspecialchars($notification['semester']); ?>
+                            <?php endif; ?>
                         </div>
                     <?php endif; ?>
                     
                     <div class="notification-time">
                         <?php echo date('F j, Y g:i A', strtotime($notification['created_at'])); ?>
                     </div>
-                    
-                    <?php if (!$notification['is_read']): ?>
-                        <button class="mark-read-btn" onclick="markAsRead(<?php echo $notification['id']; ?>)">
-                            Mark as Read
-                        </button>
-                    <?php endif; ?>
                 </div>
             <?php endforeach; ?>
         <?php endif; ?>
     </div>
 
-    <script>
-        function markAsRead(notificationId) {
-            // In a real implementation, you would make an AJAX call to mark the notification as read
-            // For now, we'll just reload the page to show the updated status
-            window.location.href = 'notifications.php?mark_read=' + notificationId;
-        }
-
-        // If mark_read parameter is present, mark the notification as read
-        const urlParams = new URLSearchParams(window.location.search);
-        const markReadId = urlParams.get('mark_read');
-        if (markReadId) {
-            fetch('mark_notification_read.php', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({notification_id: markReadId})
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Reload the page without the mark_read parameter
-                    window.location.href = 'notifications.php';
-                }
-            });
-        }
-    </script>
 </body>
 </html>

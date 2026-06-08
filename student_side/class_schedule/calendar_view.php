@@ -1,14 +1,17 @@
 <?php
 session_start();
 if (!isset($_SESSION['login']) || $_SESSION['login'] !== true) {
-    header('Location: ../reg_student/index.php');
+    header('Location: ../student/base.php');
     exit;
 }
 
 require_once '../../db/db.php';
+require_once 'links.php';
+// Check for due reminders and create notifications
+require_once('check_reminders.php');
 
 // Fetch all class schedules from database
-$stmt = $pdo->prepare("SELECT id, course_name, department, teacher_name, schedule_date, start_time, end_time, room FROM class_schedule WHERE schedule_date >= CURDATE() ORDER BY schedule_date, start_time");
+$stmt = $pdo->prepare("SELECT id, course_name, department, teacher_name, schedule_date, start_time, end_time, room, semester FROM class_schedule WHERE schedule_date >= CURDATE() ORDER BY schedule_date, start_time");
 $stmt->execute();
 $schedules = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -38,6 +41,7 @@ if (!empty($schedules)) {
             'department' => $schedule['department'],
             'teacher' => $schedule['teacher_name'],
             'room' => $schedule['room'],
+            'semester' => $schedule['semester'] ?? 'N/A',
             'color' => $color,
         ];
     }
@@ -50,6 +54,7 @@ if (!empty($schedules)) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Class Schedule Calendar</title>
+  <link rel="stylesheet" href="../student/style.css">
 
   <!-- FullCalendar CSS & JS -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/3.9.0/fullcalendar.min.css" rel="stylesheet" />
@@ -228,12 +233,14 @@ if (!empty($schedules)) {
   </style>
 </head>
 <body>
+<?php require('../student/header.php'); ?>
+<?php include_student_schedule_navigation('calendar'); ?>
 
   <h1>Class Schedule Calendar</h1>
 
   <div class="btn-container">
     <a href="view_schedule.php" class="btn btn-primary">← Back to Schedule List</a>
-    <a href="../reg_student/access.php" class="btn btn-success">← Back to Home</a>
+    <a href="../student/access.php" class="btn btn-success">← Back to Home</a>
   </div>
   
   <div class="filters">
@@ -293,6 +300,10 @@ if (!empty($schedules)) {
               <span class="detail-label">Room:</span>
               <span id="modal_schedule_room"></span>
             </div>
+            <div class="detail-item">
+              <span class="detail-label">Semester:</span>
+              <span id="modal_schedule_semester"></span>
+            </div>
             <div class="reminder-section">
                 <div class="reminder-input">
                     <input type="datetime-local" id="modal-reminder-time" />
@@ -329,6 +340,7 @@ $(document).ready(function() {
         $('#modal_schedule_date').text(moment(event.start).format('MMMM Do YYYY'));
         $('#modal_schedule_time').text(moment(event.start).format('h:mm A') + ' - ' + moment(event.end).format('h:mm A'));
         $('#modal_schedule_room').text(event.room);
+        $('#modal_schedule_semester').text(event.semester || 'N/A');
         
         // Clear previous status
         document.getElementById('modal-reminder-status').textContent = '';
